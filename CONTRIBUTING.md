@@ -61,16 +61,7 @@ View metrics at [http://localhost:3000](http://localhost:3000) (Grafana) or [htt
 
 ## AI-assisted development
 
-This project includes structured AI agent personas for consistent assistance. See [`AGENTS.md`](AGENTS.md) for the full guide.
-
-**Quick start:**
-- Agent persona definitions live in `prompts/agents/`
-- Project context is in `prompts/CONTEXT.md`
-- AI safety guardrails are in `prompts/GUARDRAILS.md`
-- Claude Code users get slash commands (`/dev`, `/fix`, `/docs`, etc.) automatically
-- For other tools (Cursor, Copilot, Windsurf, Aider), see `AGENTS.md` for setup instructions
-
-**Key rule:** AI-generated code must pass the same quality gates as human code — `make lint`, `make test` (80%+ coverage), `make build`.
+AI tools are welcome. Point them at `prompts/CONTEXT.md` (architecture and conventions) and `prompts/GUARDRAILS.md` (hard boundaries such as the stable metric name and labels). AI-generated code must pass the same gates as any other: `make lint`, `make test` (80%+ coverage) and `make build`.
 
 ## Reporting issues
 

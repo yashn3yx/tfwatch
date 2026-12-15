@@ -1,6 +1,6 @@
 # AI Guardrails
 
-These rules apply to **all** AI agents and assistants working on this codebase, regardless of tool or persona.
+These rules apply to anyone, human or AI, changing this codebase.
 
 ## Hard Boundaries
 
@@ -12,6 +12,7 @@ These rules apply to **all** AI agents and assistants working on this codebase, 
 5. **Never reduce test coverage** below 80%. If your change drops coverage, add tests before merging.
 6. **Never silence linters** with `//nolint` directives unless you document the reason inline.
 7. **Never add dependencies** to `go.mod` without explicit maintainer approval. tfwatch is intentionally minimal.
+8. **Never publish secrets as metric labels.** Module sources are redacted (`redactSource`); any new label must be checked for credentials, tokens or key material before it is emitted.
 
 ### Never Build
 1. **Never make tfwatch a daemon or long-running service.** It runs once and exits.
@@ -35,20 +36,6 @@ make lint     # golangci-lint with errcheck, govet, staticcheck, etc.
 make test     # go test -race -coverprofile (80% minimum)
 make build    # must compile for linux/darwin × amd64/arm64
 ```
-
-## Scope Enforcement
-
-Each agent persona has explicit file ownership boundaries defined in `prompts/CONTEXT.md`. An agent must:
-- Only modify files within its ownership scope
-- Delegate cross-scope changes to the appropriate agent
-- Never bypass scope boundaries "just this once"
-
-## Output Consistency
-
-Every agent must:
-- Use its defined output template for every response — no freeform answers
-- Include all mandatory sections — never skip or merge sections
-- Include validation checklists in implementation responses
 
 ## Review Requirements
 
