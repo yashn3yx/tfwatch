@@ -145,7 +145,8 @@ Open [http://localhost:3000](http://localhost:3000) — the dashboard is automat
 | `--dir` | `.` (current directory) | Path to Terraform configuration directory |
 | `--phase` | `plan` | Terraform phase: `plan` or `apply` |
 | `--otel-endpoint` | `localhost:4317` | OTEL collector gRPC endpoint |
-| `--otel-insecure` | `true` | Use insecure gRPC connection (disable TLS) |
+| `--otel-insecure` | `true` | Use insecure gRPC connection (disable TLS). A warning is printed when this is used with a non-local endpoint |
+| `--repo` | `$TFWATCH_REPO` | Repo or application identifier for the `repo` label. Optional: the backend already identifies the workspace. Set it when there is no cloud/s3 backend, where it also names the workspace |
 | `--list` | `false` | Print dependencies to stdout without publishing metrics |
 | `--version` | | Print tfwatch version and exit |
 

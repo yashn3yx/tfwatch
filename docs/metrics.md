@@ -13,14 +13,53 @@ The metric value is always `1`. All version and context information lives in lab
 | `backend_type` | Backend kind | `workspace`, `s3` |
 | `backend_org` | Organization or bucket | `acme-corp`, `my-tf-state` |
 | `backend_workspace` | Workspace or key (normalized) | `production`, `prod_vpc_tfstate` |
+| `repo` | Repo/application identifier you pass with `--repo` or `$TFWATCH_REPO`; empty if not set | `payments-service` |
 | `phase` | Pipeline phase | `plan`, `apply` |
 | `type` | Dependency kind | `module`, `provider` |
 | `dependency_name` | Name | `vpc`, `aws` |
 | `dependency_source` | Registry source | `terraform-aws-modules/vpc/aws` |
 | `dependency_version` | Semver version | `5.1.2` |
+| `dependency_constraint` | Version constraint as declared (modules: from the `.tf` that calls them, including inner modules; providers: merged constraint from the lock file). Git modules: the ref. Empty if none | `~> 5.0` |
+| `pin_status` | How tightly the dependency is pinned (see below) | `exact`, `range`, `unpinned`, `local` |
 | `terraform_version` | Terraform CLI version | `1.9.8` |
 
+### `pin_status`
+
+| Value | Meaning |
+|-------|---------|
+| `exact` | One fixed version (`5.1.2`, `= 5.1.2`), a git commit SHA, or a git version tag |
+| `range` | An operator or several clauses (`~> 5.0`, `>= 1.0, < 2.0`) — more than one version is acceptable |
+| `unpinned` | No constraint at all, a git branch or missing `ref=`, or an archive URL |
+| `local` | A local-path module at the root of the repo (versioned with the repo itself) |
+
+A local-path module that lives *inside* another module is as pinned as its parent, so it reports the parent's version, constraint and `pin_status`. For providers, the locked `dependency_version` is always exact; `pin_status` describes what the configuration would *accept*.
+
+`dependency_version` is a resolved value: the registry version, the git ref, `local`, or `unpinned`.
+
+### Staleness
+
+tfwatch is a one-shot push, so a series lives until the collector expires it. After a dependency changes version, the old series stays visible until `metric_expiration` (default 168h in `deploy/otel-collector-config.yaml`; 24h in the dev stack) passes. Set it to a little more than your longest gap between runs per workspace. To avoid double-counting during that window, filter on `phase` and prefer short expirations.
+
 ## Use Cases
+
+### Find everything that is not exactly pinned
+
+```promql
+terraform_dependency_version{pin_status=~"range|unpinned"}
+```
+
+### Unpinned modules, including inner ones, by repo
+
+```promql
+count by (repo, dependency_name, dependency_source) (terraform_dependency_version{type="module", pin_status="unpinned"})
+```
+
+### Which repos use a given module or provider, at any depth?
+
+```promql
+terraform_dependency_version{dependency_source=~".*terraform-aws-modules/vpc/aws.*"}
+```
+
 
 ### Find repos using a vulnerable module version
 

@@ -6,16 +6,17 @@ tfwatch is a single-binary, zero-config CLI that reads Terraform lock files and 
 
 ## Architecture
 
-Single Go package (`github.com/CloudPulse-HQ/tfwatch`) with three core files:
+Standard Go layout: `cmd/tfwatch` (CLI) and `internal/tfwatch` (library, package `tfwatch`).
 
 | File | Responsibility |
 |------|---------------|
-| `parser.go` | Parse `.tf`, `.terraform.lock.hcl`, `modules.json`; auto-detect backends (Cloud, S3); auto-init |
-| `collector.go` | Build and publish `terraform_dependency_version` Int64Gauge via OpenTelemetry gRPC |
-| `main.go` | CLI entrypoint, flag parsing, OTEL SDK init, `--list` mode |
-| `doc.go` | Package-level godoc |
+| `cmd/tfwatch/main.go` | CLI entrypoint, flag parsing, OTEL SDK init, `run()`, `--list` mode |
+| `internal/tfwatch/parser.go` | Parse `.tf`/`.tf.json`, `.terraform.lock.hcl`, `modules.json`; detect backends (Cloud, S3, local fallback); auto-init |
+| `internal/tfwatch/pinning.go` | Constraint and git-ref classification (`pin_status`), per-module constraint resolution (incl. inner modules) |
+| `internal/tfwatch/collector.go` | Build and publish `terraform_dependency_version` Int64Gauge via OpenTelemetry gRPC |
+| `internal/tfwatch/doc.go` | Package-level godoc |
 
-Metric label schema: `backend_type`, `backend_org`, `backend_workspace`, `phase`, `type`, `dependency_name`, `dependency_source`, `dependency_version`, `terraform_version`.
+Metric label schema: `backend_type`, `backend_org`, `backend_workspace`, `repo`, `phase`, `type`, `dependency_name`, `dependency_source`, `dependency_version`, `dependency_constraint`, `pin_status`, `terraform_version`.
 
 ## Commit Rules
 
@@ -32,7 +33,7 @@ Metric label schema: `backend_type`, `backend_org`, `backend_workspace`, `phase`
 
 ## Go Conventions
 
-- Single package, no internal/ or cmd/ hierarchy
+- `cmd/` + `internal/` layout; library code lives in `internal/tfwatch`
 - Table-driven tests with descriptive subtest names
 - Minimum 80% test coverage (enforced in CI)
 - golangci-lint v2: errcheck, govet, staticcheck, unused, ineffassign, misspell, revive, errorlint
