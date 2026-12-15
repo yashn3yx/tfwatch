@@ -27,12 +27,15 @@ The metric value is always `1`. All version and context information lives in lab
 
 | Value | Meaning |
 |-------|---------|
-| `exact` | One fixed version (`5.1.2`, `= 5.1.2`), a git commit SHA, or a git version tag |
+| `exact` | One fixed version (`5.1.2`, `= 5.1.2`; a bare `5.1` means `5.1.0` in Terraform), a git commit SHA, or a git version tag. A tag is reported as exact but can be moved by anyone with push access; only a full commit SHA is immutable |
 | `range` | An operator or several clauses (`~> 5.0`, `>= 1.0, < 2.0`) — more than one version is acceptable |
 | `unpinned` | No constraint at all, a git branch or missing `ref=`, or an archive URL |
 | `local` | A local-path module at the root of the repo (versioned with the repo itself) |
+| `unknown` | Could not be determined: the declaring `.tf` file failed to parse or was not found, or the constraint is not a literal (a variable). tfwatch never reports `unpinned` for something it could not read |
 
-A local-path module that lives *inside* another module is as pinned as its parent, so it reports the parent's version, constraint and `pin_status`. For providers, the locked `dependency_version` is always exact; `pin_status` describes what the configuration would *accept*.
+A local-path module that lives *inside* another module is as pinned as its parent, so it reports the parent's version, constraint and `pin_status`. For providers, the locked `dependency_version` is always exact; `pin_status` describes what the configuration would *accept*. The lock file merges every module's requirement and clauses are ANDed, so a root pin of `5.2.0` next to a loose `>= 1.0` in an inner module is `exact`: only 5.2.0 can resolve.
+
+`dependency_source` has credentials removed (URL userinfo, and values of `token`, `sshkey`, `password`-style query parameters) before it is published.
 
 `dependency_version` is a resolved value: the registry version, the git ref, `local`, or `unpinned`.
 
