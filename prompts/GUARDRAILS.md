@@ -27,6 +27,17 @@ These rules apply to anyone, human or AI, changing this codebase.
 3. **CLI flag names** — renaming flags breaks existing CI/CD integrations.
 4. **Release-please configuration** — the release pipeline is fragile; changes need careful testing.
 
+## CI/CD Security
+
+This is a public repository: assume any branch or fork can contain a hostile workflow.
+
+1. **No repository-level secrets.** Any workflow on any branch can read them. If a secret is ever needed, put it in a GitHub *environment* restricted to `main` with a required reviewer.
+2. **Never use `pull_request_target` or `workflow_run`** to run code from a pull request. Never interpolate `${{ github.event.* }}` or `${{ github.head_ref }}` into a `run:` script; pass it through `env:`.
+3. **Pin every action by full commit SHA** (with the tag in a comment). The repo enforces this and only allows GitHub-owned actions plus an explicit allowlist; adding an action means editing that allowlist.
+4. **Least privilege.** Declare `permissions:` per job. The default token is read-only. Checkouts use `persist-credentials: false`.
+5. **Never print the environment, tokens or credentials** (`env`, `printenv`, `set -x` around token use, `echo ${{ secrets.* }}`).
+6. **Release tags (`v*`) are immutable** and `main` only changes through a reviewed pull request with passing checks. Do not ask for these protections to be weakened to unblock a change.
+
 ## Code Quality Gates
 
 All changes must pass before merge:

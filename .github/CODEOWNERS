@@ -1,0 +1,12 @@
+# Changes to anything that builds, releases, scans or governs the project need
+# an owner's approval. The main ruleset requires code-owner review, and the PR
+# author cannot approve their own change, so a second owner must approve.
+/.github/              @yashn3yx @CloudPulse-HQ
+/go.mod                @yashn3yx @CloudPulse-HQ
+/go.sum                @yashn3yx @CloudPulse-HQ
+/.goreleaser.yml       @yashn3yx @CloudPulse-HQ
+/.golangci.yml         @yashn3yx @CloudPulse-HQ
+/Makefile              @yashn3yx @CloudPulse-HQ
+/deploy/               @yashn3yx @CloudPulse-HQ
+/SECURITY.md           @yashn3yx @CloudPulse-HQ
+/prompts/GUARDRAILS.md @yashn3yx @CloudPulse-HQ
