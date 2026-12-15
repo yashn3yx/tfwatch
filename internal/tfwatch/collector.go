@@ -144,6 +144,16 @@ type dep struct {
 	name, source, version, constraint, pinStatus string
 }
 
+// displayVersion prefixes plain versions with "v" for the console, without
+// doubling it for git refs that already have one (v1.2.3) or non-versions
+// such as "local" and "unpinned".
+func displayVersion(v string) string {
+	if v != "" && v[0] >= '0' && v[0] <= '9' {
+		return "v" + v
+	}
+	return v
+}
+
 func orDash(v string) string {
 	if v == "" {
 		return "-"
@@ -166,7 +176,7 @@ func (c *Collector) publishDependencyMetric(ctx context.Context, depType string,
 	)
 
 	c.gauge.Record(ctx, 1, metric.WithAttributes(attrs...))
-	fmt.Printf("  %s: %s v%s  [%s %s]\n", depType, d.name, d.version, d.pinStatus, d.constraint)
+	fmt.Printf("  %s: %s %s  [%s %s]\n", depType, d.name, displayVersion(d.version), d.pinStatus, d.constraint)
 }
 
 // ListDependencies parses and prints modules and providers for the given directory.

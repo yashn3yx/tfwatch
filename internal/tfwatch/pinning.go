@@ -13,40 +13,47 @@ import (
 
 // Pin status values published in the pin_status label.
 const (
-	PinExact      = "exact"      // a single fixed version (registry "1.2.3", git sha or version tag)
-	PinRange      = "range"      // an operator or multiple clauses: "~> 5.0", ">= 1.0", "< 2"
-	PinUnpinned   = "unpinned"   // no constraint at all, a git branch/default branch, or an archive URL
-	PinLocal      = "local"      // a local path module at the root, shipped with the repo itself
-	pinNotChecked = "unresolved" // constraint is not a literal (variable, function)
+	PinExact    = "exact"    // a single fixed version (registry "1.2.3", git sha or version tag)
+	PinRange    = "range"    // an operator or multiple clauses: "~> 5.0", ">= 1.0", "< 2"
+	PinUnpinned = "unpinned" // no constraint at all, a git branch/default branch, or an archive URL
+	PinLocal    = "local"    // a local path module at the root, shipped with the repo itself
+	PinUnknown  = "unknown"  // could not be determined (unparsable source, non-literal constraint)
 )
 
 var (
-	exactVersionRe = regexp.MustCompile(`^=?\s*v?\d+\.\d+\.\d+([-+][0-9A-Za-z.\-+]+)?$`)
+	// A bare version or "=" version is exact in Terraform; "1.2" means 1.2.0.
+	exactVersionRe = regexp.MustCompile(`^=?\s*v?\d+(\.\d+){0,2}([-+][0-9A-Za-z.\-+]+)?$`)
 	gitSHARe       = regexp.MustCompile(`^[0-9a-f]{40}$`)
-	gitTagRe       = regexp.MustCompile(`^v?\d+\.\d+\.\d+([-+][0-9A-Za-z.\-+]+)?$`)
+	gitTagRe       = regexp.MustCompile(`^v?\d+(\.\d+){1,2}([-+][0-9A-Za-z.\-+]+)?$`)
 )
 
 // classifyConstraint classifies a Terraform version constraint string.
-// Only a single fixed version counts as exact; anything with an operator
-// (other than "=") or several clauses accepts more than one version.
+//
+// Clauses are ANDed, so if any clause is a single fixed version the whole
+// constraint can only resolve to that version and counts as exact. This
+// matters for provider constraints in .terraform.lock.hcl, which merge the
+// requirements of every module: a root pin of "5.2.0" next to a loose
+// ">= 1.0" in an inner module is "5.2.0, >= 1.0" and still exact.
 func classifyConstraint(constraint string) string {
 	c := strings.TrimSpace(constraint)
 	switch {
 	case c == "":
 		return PinUnpinned
 	case c == unresolved:
-		return pinNotChecked
-	case exactVersionRe.MatchString(c):
-		return PinExact
-	default:
-		return PinRange
+		return PinUnknown
 	}
+	for _, clause := range strings.Split(c, ",") {
+		if exactVersionRe.MatchString(strings.TrimSpace(clause)) {
+			return PinExact
+		}
+	}
+	return PinRange
 }
 
-// classifyGitRef classifies the ?ref= value of a git module source. A full
-// commit SHA is the only immutable reference; a version tag is treated as
-// exact (tags can move, which is why SHAs are preferable); a branch name or a
-// missing ref follows whatever the branch currently points at.
+// classifyGitRef classifies the ?ref= value of a git module source. Only a full
+// commit SHA is immutable. A version tag is reported as exact, but tags can be
+// moved by anyone with push access, so prefer SHAs. A branch name or a missing
+// ref follows whatever the branch currently points at.
 func classifyGitRef(ref string) string {
 	switch {
 	case gitSHARe.MatchString(ref), gitTagRe.MatchString(ref):
@@ -63,9 +70,10 @@ type moduleCall struct {
 }
 
 // loadFiles parses all *.tf and *.tf.json files in dir, in lexical order.
-// Files that fail to parse are skipped with a warning.
-func loadFiles(parser *hclparse.Parser, dir string) []*hcl.File {
-	var out []*hcl.File
+// Files that cannot be read or parsed are skipped with a warning, and complete
+// is false so callers do not mistake "could not read" for "not declared".
+func loadFiles(parser *hclparse.Parser, dir string) (out []*hcl.File, complete bool) {
+	complete = true
 	for _, pattern := range []string{"*.tf", "*.tf.json"} {
 		matches, err := filepath.Glob(filepath.Join(dir, pattern))
 		if err != nil {
@@ -74,6 +82,8 @@ func loadFiles(parser *hclparse.Parser, dir string) []*hcl.File {
 		for _, path := range matches {
 			data, err := os.ReadFile(path)
 			if err != nil {
+				log.Printf("Warning: cannot read %s: %v", path, err)
+				complete = false
 				continue
 			}
 			var (
@@ -87,22 +97,27 @@ func loadFiles(parser *hclparse.Parser, dir string) []*hcl.File {
 			}
 			if diag.HasErrors() {
 				log.Printf("Warning: skipping %s: %v", path, diag)
+				complete = false
 				continue
 			}
 			out = append(out, f)
 		}
 	}
-	return out
+	return out, complete
 }
 
 // moduleCalls returns the module blocks declared in dir, keyed by block name.
-func moduleCalls(dir string) map[string]moduleCall {
-	calls := map[string]moduleCall{}
-	for _, f := range loadFiles(hclparse.NewParser(), dir) {
+// complete is false if any file in dir could not be read or parsed, in which
+// case a missing entry does not prove the module is undeclared.
+func moduleCalls(dir string) (calls map[string]moduleCall, complete bool) {
+	calls = map[string]moduleCall{}
+	files, complete := loadFiles(hclparse.NewParser(), dir)
+	for _, f := range files {
 		content, _, diag := f.Body.PartialContent(&hcl.BodySchema{
 			Blocks: []hcl.BlockHeaderSchema{{Type: "module", LabelNames: []string{"name"}}},
 		})
 		if diag.HasErrors() {
+			complete = false
 			continue
 		}
 		for _, b := range content.Blocks {
@@ -118,7 +133,7 @@ func moduleCalls(dir string) map[string]moduleCall {
 			calls[b.Labels[0]] = call
 		}
 	}
-	return calls
+	return calls, complete
 }
 
 // partialAttrs extracts source and version from a block body that may contain
@@ -153,7 +168,7 @@ func (p *Parser) resolveModules(entries []moduleEntry) map[string]resolvedModule
 		if c, ok := callCache[dir]; ok {
 			return c
 		}
-		c := moduleCalls(filepath.Join(p.directory, dir))
+		c, _ := moduleCalls(filepath.Join(p.directory, dir))
 		callCache[dir] = c
 		return c
 	}
@@ -168,12 +183,13 @@ func (p *Parser) resolveModules(entries []moduleEntry) map[string]resolvedModule
 		parentKey, name := splitModuleKey(key)
 
 		var call moduleCall
+		var declared bool
 		if parent, ok := byKey[parentKey]; ok {
 			dir := parent.Dir
 			if dir == "" {
 				dir = "."
 			}
-			call = callsFor(dir)[name]
+			call, declared = callsFor(dir)[name]
 		}
 
 		r := resolvedModule{Version: moduleVersion(e)}
@@ -189,6 +205,11 @@ func (p *Parser) resolveModules(entries []moduleEntry) map[string]resolvedModule
 		case isGitSource(e.Source):
 			r.Constraint = r.Version
 			r.PinStatus = classifyGitRef(gitRef(e.Source))
+		case e.Version != "" && !declared:
+			// Registry module whose declaration we could not find or read (parse
+			// failure, missing file). Not knowing is not the same as unpinned.
+			log.Printf("Warning: cannot find the declaration of module %q; pin_status=unknown", key)
+			r.PinStatus = PinUnknown
 		case e.Version != "":
 			// Registry module: the constraint lives in the declaring module's .tf.
 			r.Constraint = call.Version
@@ -223,15 +244,44 @@ func isGitSource(src string) bool {
 		strings.HasPrefix(src, "github.com/") || strings.HasPrefix(src, "bitbucket.org/")
 }
 
-// gitRef extracts the ref= query value from a git module source, or "".
+// gitRef extracts the ref query parameter from a git module source, or "".
 func gitRef(src string) string {
-	i := strings.Index(src, "ref=")
-	if i < 0 {
+	_, query, ok := strings.Cut(src, "?")
+	if !ok {
 		return ""
 	}
-	ref := src[i+len("ref="):]
-	if j := strings.IndexAny(ref, "&#"); j >= 0 {
-		ref = ref[:j]
+	if i := strings.Index(query, "#"); i >= 0 {
+		query = query[:i]
 	}
-	return ref
+	for _, kv := range strings.Split(query, "&") {
+		if k, v, ok := strings.Cut(kv, "="); ok && k == "ref" {
+			return v
+		}
+	}
+	return ""
+}
+
+var (
+	// userinfo in http(s)/ftp URLs may be a token or user:password. ssh URLs
+	// (git@host) carry only a username and are left alone.
+	httpUserinfoRe   = regexp.MustCompile(`((?:^|::)(?:https?|ftp)://)[^/@\s]+@`)
+	sensitiveParamRe = regexp.MustCompile(`(?i)(token|secret|passw|sshkey|access_?key|api_?key|credential|auth)`)
+)
+
+// redactSource removes credentials from a module source before it is printed
+// or published as a metric label: userinfo in URLs, and the values of query
+// parameters whose names suggest a secret (go-getter's sshkey, token, ...).
+func redactSource(src string) string {
+	src = httpUserinfoRe.ReplaceAllString(src, "${1}")
+	base, query, ok := strings.Cut(src, "?")
+	if !ok {
+		return src
+	}
+	parts := strings.Split(query, "&")
+	for i, kv := range parts {
+		if k, _, ok := strings.Cut(kv, "="); ok && sensitiveParamRe.MatchString(k) {
+			parts[i] = k + "=REDACTED"
+		}
+	}
+	return base + "?" + strings.Join(parts, "&")
 }

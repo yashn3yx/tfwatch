@@ -3,6 +3,7 @@ package tfwatch
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -535,7 +536,7 @@ module "db" {
 		"vpc.db": {"6.0.0", "", PinUnpinned},    // inner module with no version constraint
 		"app":    {"local", "", PinLocal},
 		"pinned": {"4.1.0", "4.1.0", PinExact},
-		"dyn":    {"6.0.0", unresolved, pinNotChecked},
+		"dyn":    {"6.0.0", unresolved, PinUnknown},
 	}
 	if len(mods) != len(wants) {
 		t.Fatalf("got %d modules, want %d: %+v", len(mods), len(wants), mods)
@@ -586,8 +587,12 @@ func TestClassifyConstraint(t *testing.T) {
 		">= 1.0, < 2.0": PinRange,
 		"< 3":           PinRange,
 		"!= 1.2.3":      PinRange,
-		"5.1":           PinRange, // partial version is not a fixed release
-		unresolved:      pinNotChecked,
+		"5.1":           PinExact, // Terraform treats a bare "5.1" as = 5.1.0
+		"5":             PinExact,
+		"5.2.0, >= 1.0": PinExact, // ANDed clauses: only 5.2.0 can resolve
+		">= 1.0, 5.2.0": PinExact,
+		"~> 5.0, < 5.5": PinRange,
+		unresolved:      PinUnknown,
 	}
 	for in, want := range tests {
 		if got := classifyConstraint(in); got != want {
@@ -638,7 +643,7 @@ func TestParseBackend_TFJSON(t *testing.T) {
 func TestModuleCalls_TFJSON(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "mods.tf.json"), `{"module":{"vpc":{"source":"terraform-aws-modules/vpc/aws","version":"5.1.0"}}}`)
-	calls := moduleCalls(dir)
+	calls, _ := moduleCalls(dir)
 	if calls["vpc"].Version != "5.1.0" || calls["vpc"].Source != "terraform-aws-modules/vpc/aws" {
 		t.Errorf("unexpected calls: %+v", calls)
 	}
@@ -667,5 +672,134 @@ func TestParseBackend_BackendWinsOverIdentity(t *testing.T) {
 	}
 	if cfg.Type != "s3" || cfg.Bucket != "b" || cfg.Key != "k" {
 		t.Errorf("a real backend must take precedence over --repo, got %+v", cfg)
+	}
+}
+
+// Reviewer repro: an unparsable .tf in a module used to turn a real ">= 1.0"
+// constraint into a false "unpinned" finding.
+func TestParseModules_UnparsableDeclarationIsUnknownNotUnpinned(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "main.tf"), `
+module "vpc" {
+  source  = "terraform-aws-modules/vpc/aws"
+  version = ">= 1.0"
+}
+`)
+	// vpc's own source has a syntax error, so we cannot see its module calls.
+	writeFile(t, filepath.Join(dir, ".terraform/modules/vpc/main.tf"), `module "inner" { source = "foo/bar/aws"
+ version = ">= 1.0"
+`)
+	writeFile(t, filepath.Join(dir, ".terraform/modules/modules.json"), `{"Modules":[
+	{"Key":"","Source":"","Dir":"."},
+	{"Key":"vpc","Source":"registry.terraform.io/terraform-aws-modules/vpc/aws","Version":"5.1.0","Dir":".terraform/modules/vpc"},
+	{"Key":"vpc.inner","Source":"registry.terraform.io/foo/bar/aws","Version":"2.0.0","Dir":".terraform/modules/vpc.inner"}
+]}`)
+	mods, err := NewParser(dir).ParseModules()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, m := range mods {
+		got[m.Name] = m.PinStatus
+	}
+	if got["vpc"] != PinRange {
+		t.Errorf("vpc: got %s, want range (its declaration parses fine)", got["vpc"])
+	}
+	if got["vpc.inner"] != PinUnknown {
+		t.Errorf("vpc.inner: got %s, want unknown, not a false 'unpinned'", got["vpc.inner"])
+	}
+}
+
+func TestParseModules_UndeclaredRegistryModuleIsUnknown(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "main.tf"), `resource "null_resource" "x" {}`)
+	writeFile(t, filepath.Join(dir, ".terraform/modules/modules.json"), `{"Modules":[
+	{"Key":"","Source":"","Dir":"."},
+	{"Key":"ghost","Source":"registry.terraform.io/a/b/aws","Version":"1.0.0","Dir":".terraform/modules/ghost"}
+]}`)
+	mods, _ := NewParser(dir).ParseModules()
+	if len(mods) != 1 || mods[0].PinStatus != PinUnknown {
+		t.Errorf("want one unknown module, got %+v", mods)
+	}
+}
+
+func TestGitRef(t *testing.T) {
+	tests := map[string]string{
+		"git::https://h/r.git?ref=v1.2.3":           "v1.2.3",
+		"git::https://h/r.git?depth=1&ref=main":     "main",
+		"git::https://h/r.git//sub?ref=abc&depth=1": "abc",
+		"git::https://h/r.git?noref=x":              "", // substring must not match
+		"git::https://h/r.git?prefix=ref=bad":       "",
+		"git::https://h/r.git":                      "",
+		"git::https://h/ref=abc/r.git":              "", // not in the query
+		"git::https://h/r.git?ref=v1.0.0#fragment":  "v1.0.0",
+	}
+	for in, want := range tests {
+		if got := gitRef(in); got != want {
+			t.Errorf("gitRef(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestClassifyGitRef_TwoPartTag(t *testing.T) {
+	for ref, want := range map[string]string{"v1.2": PinExact, "1.2.3": PinExact, "main": PinUnpinned, "": PinUnpinned, "v1": PinUnpinned} {
+		if got := classifyGitRef(ref); got != want {
+			t.Errorf("classifyGitRef(%q) = %s, want %s", ref, got, want)
+		}
+	}
+}
+
+func TestRedactSource(t *testing.T) {
+	tests := []struct{ in, want string }{
+		{"git::https://user:ghp_SECRET@github.com/o/r.git?ref=v1", "git::https://github.com/o/r.git?ref=v1"},
+		{"git::https://ghp_ONLYTOKEN@github.com/o/r.git", "git::https://github.com/o/r.git"},
+		{"https://x-access-token:SECRET@example.com/m.zip", "https://example.com/m.zip"},
+		{"git::ssh://git@github.com/o/r.git?ref=v1", "git::ssh://git@github.com/o/r.git?ref=v1"}, // username only, not a secret
+		{"git@github.com:o/r.git", "git@github.com:o/r.git"},
+		{"git::https://h/r.git?ref=v1&sshkey=BASE64PRIVATEKEY", "git::https://h/r.git?ref=v1&sshkey=REDACTED"},
+		{"s3::https://s3.amazonaws.com/b/m.zip?aws_access_key_id=AKIAX&aws_access_key_secret=SECRET", "s3::https://s3.amazonaws.com/b/m.zip?aws_access_key_id=REDACTED&aws_access_key_secret=REDACTED"},
+		{"git::https://h/r.git?ref=v1&token=abc", "git::https://h/r.git?ref=v1&token=REDACTED"},
+		{"registry.terraform.io/terraform-aws-modules/vpc/aws", "registry.terraform.io/terraform-aws-modules/vpc/aws"},
+		{"./modules/app", "./modules/app"},
+	}
+	for _, tt := range tests {
+		got := redactSource(tt.in)
+		if got != tt.want {
+			t.Errorf("redactSource(%q)\n got  %q\n want %q", tt.in, got, tt.want)
+		}
+		for _, secret := range []string{"SECRET", "ONLYTOKEN", "BASE64PRIVATEKEY", "AKIAX", "=abc"} {
+			if strings.Contains(got, secret) {
+				t.Errorf("redactSource(%q) leaked %q: %q", tt.in, secret, got)
+			}
+		}
+	}
+}
+
+func TestParseModules_RedactsSourceCredentials(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, ".terraform/modules/modules.json"), `{"Modules":[
+	{"Key":"","Source":"","Dir":"."},
+	{"Key":"priv","Source":"git::https://user:SECRETTOKEN@github.com/o/r.git?ref=v1.0.0","Dir":"x"}
+]}`)
+	mods, err := NewParser(dir).ParseModules()
+	if err != nil || len(mods) != 1 {
+		t.Fatalf("got %v, %v", mods, err)
+	}
+	if strings.Contains(mods[0].Source, "SECRETTOKEN") || mods[0].Version != "v1.0.0" {
+		t.Errorf("source not redacted or version lost: %+v", mods[0])
+	}
+}
+
+func TestParseProviders_MergedConstraintWithExactPinIsExact(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, ".terraform.lock.hcl"), `
+provider "registry.terraform.io/hashicorp/aws" {
+  version     = "5.2.0"
+  constraints = ">= 1.0.0, 5.2.0"
+}
+`)
+	provs, err := NewParser(dir).ParseProviders()
+	if err != nil || len(provs) != 1 || provs[0].PinStatus != PinExact {
+		t.Errorf("a root exact pin ANDed with a loose inner constraint can only resolve to 5.2.0: %+v %v", provs, err)
 	}
 }

@@ -144,7 +144,7 @@ func (p *Parser) ParseModules() ([]Module, error) {
 		r := resolved[entry.Key]
 		modules = append(modules, Module{
 			Name:       entry.Key,
-			Source:     entry.Source,
+			Source:     redactSource(entry.Source),
 			Version:    r.Version,
 			Constraint: r.Constraint,
 			PinStatus:  r.PinStatus,
@@ -217,7 +217,8 @@ func (p *Parser) ParseProviders() ([]Provider, error) {
 // ParseBackend scans *.tf files in the directory for terraform {} blocks
 // and auto-detects the backend type (cloud or s3).
 func (p *Parser) ParseBackend() (*BackendConfig, error) {
-	for _, f := range loadFiles(hclparse.NewParser(), p.directory) {
+	files, _ := loadFiles(hclparse.NewParser(), p.directory)
+	for _, f := range files {
 		content, _, diag := f.Body.PartialContent(&hcl.BodySchema{
 			Blocks: []hcl.BlockHeaderSchema{
 				{Type: "terraform"},
