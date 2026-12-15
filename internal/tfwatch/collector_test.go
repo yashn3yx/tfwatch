@@ -307,6 +307,9 @@ func TestListDependencies(t *testing.T) {
 				t.Helper()
 				dir := t.TempDir()
 				os.WriteFile(filepath.Join(dir, "main.tf"), []byte(`resource "null" "a" {}`), 0o644)
+				// Pre-create the lock file so ListDependencies does not run a real
+				// terraform init (CI runners have no terraform binary).
+				os.WriteFile(filepath.Join(dir, ".terraform.lock.hcl"), []byte(""), 0o644)
 				return dir
 			},
 			checks: []string{"Backend Type:      local"},
