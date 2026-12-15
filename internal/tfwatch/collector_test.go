@@ -160,15 +160,40 @@ provider "registry.terraform.io/hashicorp/aws" {
 func TestCollector_Collect_NoBackend(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "main.tf"), []byte(`resource "null_resource" "test" {}`), 0o644)
+	// Pre-create the lock file so Collect does not run a real terraform init.
+	lock := `provider "registry.terraform.io/hashicorp/null" {
+  version = "3.2.4"
+}
+`
+	os.WriteFile(filepath.Join(dir, ".terraform.lock.hcl"), []byte(lock), 0o644)
 
-	setupTestMeter(t)
+	reader := setupTestMeter(t)
 
-	cfg := CollectorConfig{Directory: dir, Phase: "plan"}
-	collector := NewCollector(cfg)
+	collector := NewCollector(CollectorConfig{Directory: dir, Phase: "plan"})
+	if err := collector.Collect(context.Background()); err != nil {
+		t.Fatalf("a repo without a cloud/s3 backend should still be reported, got: %v", err)
+	}
 
-	err := collector.Collect(context.Background())
-	if err == nil {
-		t.Fatal("expected error for missing backend, got nil")
+	var rm metricdata.ResourceMetrics
+	if err := reader.Collect(context.Background(), &rm); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, sm := range rm.ScopeMetrics {
+		for _, m := range sm.Metrics {
+			g, ok := m.Data.(metricdata.Gauge[int64])
+			if !ok {
+				continue
+			}
+			for _, dp := range g.DataPoints {
+				if v, _ := dp.Attributes.Value("backend_type"); v.AsString() == "local" {
+					found = true
+				}
+			}
+		}
+	}
+	if !found {
+		t.Error("expected a data point with backend_type=local")
 	}
 }
 
@@ -284,7 +309,7 @@ func TestListDependencies(t *testing.T) {
 				os.WriteFile(filepath.Join(dir, "main.tf"), []byte(`resource "null" "a" {}`), 0o644)
 				return dir
 			},
-			wantErr: true,
+			checks: []string{"Backend Type:      local"},
 		},
 		{
 			name: "cloud backend",
@@ -420,5 +445,77 @@ terraform {
 				}
 			}
 		})
+	}
+}
+
+func TestBackendAttrs_Local(t *testing.T) {
+	attrs := backendAttrs(&BackendConfig{Type: "local", Workspace: "my-repo"})
+	got := map[string]string{}
+	for _, kv := range attrs {
+		got[string(kv.Key)] = kv.Value.AsString()
+	}
+	if got["backend_type"] != "local" || got["backend_workspace"] != "my-repo" || got["backend_org"] != "" {
+		t.Errorf("unexpected attrs: %v", got)
+	}
+}
+
+func TestCollector_PublishesPinLabelsAndRepo(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "main.tf"), `
+terraform {
+  cloud {
+    organization = "acme"
+    workspaces { name = "prod" }
+  }
+}
+module "vpc" {
+  source  = "terraform-aws-modules/vpc/aws"
+  version = "~> 5.0"
+}
+`)
+	writeFile(t, filepath.Join(dir, ".terraform.lock.hcl"), `provider "registry.terraform.io/hashicorp/aws" {
+  version     = "5.82.2"
+  constraints = ">= 5.0"
+}
+`)
+	writeFile(t, filepath.Join(dir, ".terraform/modules/modules.json"),
+		`{"Modules":[{"Key":"","Source":"","Dir":"."},{"Key":"vpc","Source":"registry.terraform.io/terraform-aws-modules/vpc/aws","Version":"5.1.2","Dir":".terraform/modules/vpc"}]}`)
+
+	reader := setupTestMeter(t)
+	c := NewCollector(CollectorConfig{Directory: dir, Phase: "apply", Repo: "payments-service"})
+	if err := c.Collect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+
+	var rm metricdata.ResourceMetrics
+	if err := reader.Collect(context.Background(), &rm); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]map[string]string{}
+	for _, sm := range rm.ScopeMetrics {
+		for _, m := range sm.Metrics {
+			g, ok := m.Data.(metricdata.Gauge[int64])
+			if !ok {
+				continue
+			}
+			for _, dp := range g.DataPoints {
+				attrs := map[string]string{}
+				for _, kv := range dp.Attributes.ToSlice() {
+					attrs[string(kv.Key)] = kv.Value.AsString()
+				}
+				got[attrs["dependency_name"]] = attrs
+			}
+		}
+	}
+	checks := map[string]map[string]string{
+		"vpc": {"repo": "payments-service", "pin_status": PinRange, "dependency_constraint": "~> 5.0", "dependency_version": "5.1.2", "type": "module"},
+		"aws": {"repo": "payments-service", "pin_status": PinRange, "dependency_constraint": ">= 5.0", "dependency_version": "5.82.2", "type": "provider"},
+	}
+	for name, want := range checks {
+		for k, v := range want {
+			if got[name][k] != v {
+				t.Errorf("%s: label %s = %q, want %q", name, k, got[name][k], v)
+			}
+		}
 	}
 }

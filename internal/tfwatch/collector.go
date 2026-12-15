@@ -17,6 +17,7 @@ type CollectorConfig struct {
 	Directory    string
 	Phase        string
 	OTELEndpoint string
+	Repo         string // user-supplied repo/application identifier (--repo); optional when the backend identifies the workspace
 }
 
 // Collector publishes Terraform dependency metrics via OpenTelemetry.
@@ -24,20 +25,25 @@ type Collector struct {
 	config    CollectorConfig
 	gauge     metric.Int64Gauge
 	tfVersion string
+	repo      string
 }
 
 // Module represents a Terraform module dependency.
 type Module struct {
-	Name    string
-	Source  string
-	Version string
+	Name       string
+	Source     string
+	Version    string // resolved version (or git ref / "local" / "unpinned")
+	Constraint string // constraint as declared, e.g. "~> 5.0"; "" if none
+	PinStatus  string // exact, range, unpinned or local
 }
 
 // Provider represents a Terraform provider dependency.
 type Provider struct {
-	Name    string
-	Source  string
-	Version string
+	Name       string
+	Source     string
+	Version    string // locked version from .terraform.lock.hcl
+	Constraint string // merged constraint from the lock file; "" if none
+	PinStatus  string // exact, range or unpinned
 }
 
 // NewCollector creates a Collector with an OTEL gauge metric.
@@ -58,12 +64,13 @@ func NewCollector(cfg CollectorConfig) *Collector {
 		config:    cfg,
 		gauge:     gauge,
 		tfVersion: tfVer,
+		repo:      cfg.Repo,
 	}
 }
 
 // Collect parses dependencies and publishes them as OTEL metrics.
 func (c *Collector) Collect(ctx context.Context) error {
-	parser := NewParser(c.config.Directory)
+	parser := NewParser(c.config.Directory).WithIdentity(c.config.Repo)
 
 	backend, err := parser.ParseBackend()
 	if err != nil {
@@ -81,6 +88,7 @@ func (c *Collector) Collect(ctx context.Context) error {
 		fmt.Printf("S3 Bucket:         %s\n", backend.Bucket)
 		fmt.Printf("S3 Key:            %s\n", backend.Key)
 	}
+	fmt.Printf("Repo:              %s\n", orDash(c.repo))
 	fmt.Printf("Terraform Version: %s\n", c.tfVersion)
 	fmt.Printf("OTEL Endpoint:     %s\n", c.config.OTELEndpoint)
 	fmt.Println()
@@ -102,11 +110,11 @@ func (c *Collector) Collect(ctx context.Context) error {
 	fmt.Printf("Found %d provider(s)\n\n", len(providers))
 
 	for _, mod := range modules {
-		c.publishDependencyMetric(ctx, "module", mod.Name, mod.Source, mod.Version, backend)
+		c.publishDependencyMetric(ctx, "module", dep{mod.Name, mod.Source, mod.Version, mod.Constraint, mod.PinStatus}, backend)
 	}
 
 	for _, prov := range providers {
-		c.publishDependencyMetric(ctx, "provider", prov.Name, prov.Source, prov.Version, backend)
+		c.publishDependencyMetric(ctx, "provider", dep{prov.Name, prov.Source, prov.Version, prov.Constraint, prov.PinStatus}, backend)
 	}
 
 	return nil
@@ -121,6 +129,8 @@ func backendAttrs(backend *BackendConfig) []attribute.KeyValue {
 	case "s3":
 		org = backend.Bucket
 		ws = backend.Key
+	case "local":
+		ws = backend.Workspace
 	}
 	return []attribute.KeyValue{
 		attribute.String("backend_type", backend.Type),
@@ -129,19 +139,34 @@ func backendAttrs(backend *BackendConfig) []attribute.KeyValue {
 	}
 }
 
-func (c *Collector) publishDependencyMetric(ctx context.Context, depType, name, source, version string, backend *BackendConfig) {
+// dep is the dependency-specific part of a metric data point.
+type dep struct {
+	name, source, version, constraint, pinStatus string
+}
+
+func orDash(v string) string {
+	if v == "" {
+		return "-"
+	}
+	return v
+}
+
+func (c *Collector) publishDependencyMetric(ctx context.Context, depType string, d dep, backend *BackendConfig) {
 	attrs := backendAttrs(backend)
 	attrs = append(attrs,
+		attribute.String("repo", c.repo),
 		attribute.String("phase", c.config.Phase),
 		attribute.String("type", depType),
-		attribute.String("dependency_name", name),
-		attribute.String("dependency_source", source),
-		attribute.String("dependency_version", version),
+		attribute.String("dependency_name", d.name),
+		attribute.String("dependency_source", d.source),
+		attribute.String("dependency_version", d.version),
+		attribute.String("dependency_constraint", d.constraint),
+		attribute.String("pin_status", d.pinStatus),
 		attribute.String("terraform_version", c.tfVersion),
 	)
 
 	c.gauge.Record(ctx, 1, metric.WithAttributes(attrs...))
-	fmt.Printf("  %s: %s v%s\n", depType, name, version)
+	fmt.Printf("  %s: %s v%s  [%s %s]\n", depType, d.name, d.version, d.pinStatus, d.constraint)
 }
 
 // ListDependencies parses and prints modules and providers for the given directory.
@@ -180,14 +205,14 @@ func ListDependencies(directory string) error {
 	if len(modules) > 0 {
 		fmt.Println("\nModules:")
 		for _, m := range modules {
-			fmt.Printf("  %-30s %s @ %s\n", m.Name, m.Source, m.Version)
+			fmt.Printf("  %-30s %s @ %s  [%s %s]\n", m.Name, m.Source, m.Version, m.PinStatus, m.Constraint)
 		}
 	}
 
 	if len(providers) > 0 {
 		fmt.Println("\nProviders:")
 		for _, p := range providers {
-			fmt.Printf("  %-30s %s @ %s\n", p.Name, p.Source, p.Version)
+			fmt.Printf("  %-30s %s @ %s  [%s %s]\n", p.Name, p.Source, p.Version, p.PinStatus, p.Constraint)
 		}
 	}
 

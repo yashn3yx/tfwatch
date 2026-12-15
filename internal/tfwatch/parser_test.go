@@ -274,17 +274,32 @@ func TestParseBackend(t *testing.T) {
 		{
 			name:    "unsupported backend (gcs)",
 			fixture: "testdata/backend_gcs.tf",
-			wantErr: true,
+			checks: func(t *testing.T, cfg *BackendConfig) {
+				t.Helper()
+				if cfg.Type != "local" || cfg.Workspace == "" {
+					t.Errorf("expected local fallback with directory-name workspace, got %+v", cfg)
+				}
+			},
 		},
 		{
 			name:    "no backend block",
 			fixture: "testdata/backend_none.tf",
-			wantErr: true,
+			checks: func(t *testing.T, cfg *BackendConfig) {
+				t.Helper()
+				if cfg.Type != "local" || cfg.Workspace == "" {
+					t.Errorf("expected local fallback with directory-name workspace, got %+v", cfg)
+				}
+			},
 		},
 		{
 			name:    "empty directory",
 			fixture: "", // no tf file
-			wantErr: true,
+			checks: func(t *testing.T, cfg *BackendConfig) {
+				t.Helper()
+				if cfg.Type != "local" || cfg.Workspace == "" {
+					t.Errorf("expected local fallback with directory-name workspace, got %+v", cfg)
+				}
+			},
 		},
 		{
 			name:    "multiple tf files (backend in second)",
@@ -368,5 +383,289 @@ func TestEnsureInit_AlreadyInitialized(t *testing.T) {
 	p := NewParser(dir)
 	if err := p.EnsureInit(); err != nil {
 		t.Errorf("EnsureInit() should succeed when already initialized, got: %v", err)
+	}
+}
+
+func TestParseBackend_NonLiteralValues(t *testing.T) {
+	tests := []struct {
+		name string
+		hcl  string
+		want BackendConfig
+	}{
+		{
+			name: "s3 bucket from variable",
+			hcl:  "terraform {\n backend \"s3\" {\n bucket = var.bucket\n key = \"a/b\"\n }\n}",
+			want: BackendConfig{Type: "s3", Bucket: "unknown", Key: "a_b"},
+		},
+		{
+			name: "s3 key from function",
+			hcl:  "terraform {\n backend \"s3\" {\n bucket = \"b\"\n key = format(\"%s/x\", \"a\")\n }\n}",
+			want: BackendConfig{Type: "s3", Bucket: "b", Key: "a_x"},
+		},
+		{
+			name: "s3 non-string value",
+			hcl:  "terraform {\n backend \"s3\" {\n bucket = 5\n key = null\n }\n}",
+			want: BackendConfig{Type: "s3", Bucket: "unknown", Key: "unknown"},
+		},
+		{
+			name: "cloud org and workspace from variables",
+			hcl:  "terraform {\n cloud {\n organization = var.org\n workspaces {\n name = local.ws\n }\n }\n}",
+			want: BackendConfig{Type: "workspace", Organization: "unknown", Workspace: "unknown"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, "main.tf"), []byte(tt.hcl), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			cfg, err := NewParser(dir).ParseBackend()
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if tt.name == "s3 key from function" {
+				// format() has no function table in a nil eval context, so it is
+				// unresolved rather than evaluated.
+				tt.want.Key = "unknown"
+			}
+			if *cfg != tt.want {
+				t.Errorf("got %+v, want %+v", *cfg, tt.want)
+			}
+		})
+	}
+}
+
+func TestModuleVersion(t *testing.T) {
+	tests := []struct {
+		name string
+		e    moduleEntry
+		want string
+	}{
+		{"registry", moduleEntry{Key: "vpc", Source: "registry.terraform.io/x/y/aws", Version: "1.2.3"}, "1.2.3"},
+		{"local ./", moduleEntry{Key: "a", Source: "./modules/a"}, "local"},
+		{"local ../", moduleEntry{Key: "a", Source: "../modules/a"}, "local"},
+		{"git with tag", moduleEntry{Key: "a", Source: "git::https://github.com/o/r.git?ref=v1.4.0"}, "v1.4.0"},
+		{"git ref then more params", moduleEntry{Key: "a", Source: "git::https://github.com/o/r.git?ref=abc123&depth=1"}, "abc123"},
+		{"git without ref", moduleEntry{Key: "a", Source: "git::https://github.com/o/r.git"}, "unpinned"},
+		{"github shorthand no ref", moduleEntry{Key: "a", Source: "github.com/o/r"}, "unpinned"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := moduleVersion(tt.e); got != tt.want {
+				t.Errorf("moduleVersion() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestParseProviders_Constraints(t *testing.T) {
+	dir := t.TempDir()
+	lock := `provider "registry.terraform.io/hashicorp/aws" {
+  version     = "5.82.2"
+  constraints = "~> 5.82"
+}
+`
+	if err := os.WriteFile(filepath.Join(dir, ".terraform.lock.hcl"), []byte(lock), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	provs, err := NewParser(dir).ParseProviders()
+	if err != nil || len(provs) != 1 {
+		t.Fatalf("got %v, %v", provs, err)
+	}
+	if provs[0].Version != "5.82.2" || provs[0].Constraint != "~> 5.82" {
+		t.Errorf("unexpected provider %+v", provs[0])
+	}
+}
+
+func writeFile(t *testing.T, path, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Mirrors a real init: root declares registry module "vpc" (~> 5.0) and a
+// local module "app"; vpc ships a local submodule "sg" and itself declares a
+// registry module "db" without any version constraint.
+func TestParseModules_PinStatusAndInheritance(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "main.tf"), `
+module "vpc" {
+  source  = "terraform-aws-modules/vpc/aws"
+  version = "~> 5.0"
+}
+module "app" { source = "./modules/app" }
+module "pinned" {
+  source  = "terraform-aws-modules/s3-bucket/aws"
+  version = "4.1.0"
+}
+module "dyn" {
+  source  = "terraform-aws-modules/iam/aws"
+  version = var.iam_version
+}
+`)
+	writeFile(t, filepath.Join(dir, ".terraform/modules/vpc/main.tf"), `
+module "sg" { source = "./modules/sg" }
+module "db" {
+  source = "terraform-aws-modules/rds/aws"
+}
+`)
+	mj := `{"Modules":[
+	{"Key":"","Source":"","Dir":"."},
+	{"Key":"vpc.sg","Source":"./modules/sg","Dir":".terraform/modules/vpc/modules/sg"},
+	{"Key":"vpc","Source":"registry.terraform.io/terraform-aws-modules/vpc/aws","Version":"5.1.0","Dir":".terraform/modules/vpc"},
+	{"Key":"vpc.db","Source":"registry.terraform.io/terraform-aws-modules/rds/aws","Version":"6.0.0","Dir":".terraform/modules/vpc.db"},
+	{"Key":"app","Source":"./modules/app","Dir":"modules/app"},
+	{"Key":"pinned","Source":"registry.terraform.io/terraform-aws-modules/s3-bucket/aws","Version":"4.1.0","Dir":".terraform/modules/pinned"},
+	{"Key":"dyn","Source":"registry.terraform.io/terraform-aws-modules/iam/aws","Version":"6.0.0","Dir":".terraform/modules/dyn"}
+]}`
+	writeFile(t, filepath.Join(dir, ".terraform/modules/modules.json"), mj)
+
+	mods, err := NewParser(dir).ParseModules()
+	if err != nil {
+		t.Fatal(err)
+	}
+	type want struct{ version, constraint, pin string }
+	wants := map[string]want{
+		"vpc":    {"5.1.0", "~> 5.0", PinRange},
+		"vpc.sg": {"5.1.0", "~> 5.0", PinRange}, // local inside vpc: as pinned as vpc
+		"vpc.db": {"6.0.0", "", PinUnpinned},    // inner module with no version constraint
+		"app":    {"local", "", PinLocal},
+		"pinned": {"4.1.0", "4.1.0", PinExact},
+		"dyn":    {"6.0.0", unresolved, pinNotChecked},
+	}
+	if len(mods) != len(wants) {
+		t.Fatalf("got %d modules, want %d: %+v", len(mods), len(wants), mods)
+	}
+	for _, m := range mods {
+		w := wants[m.Name]
+		if m.Version != w.version || m.Constraint != w.constraint || m.PinStatus != w.pin {
+			t.Errorf("%s: got {%s %q %s}, want {%s %q %s}", m.Name, m.Version, m.Constraint, m.PinStatus, w.version, w.constraint, w.pin)
+		}
+	}
+}
+
+func TestParseModules_GitPinStatus(t *testing.T) {
+	dir := t.TempDir()
+	sha := "0123456789abcdef0123456789abcdef01234567"
+	mj := `{"Modules":[
+	{"Key":"","Source":"","Dir":"."},
+	{"Key":"tag","Source":"git::https://github.com/o/r.git?ref=v1.4.0","Dir":"x"},
+	{"Key":"sha","Source":"git::https://github.com/o/r.git?ref=` + sha + `","Dir":"x"},
+	{"Key":"branch","Source":"git::https://github.com/o/r.git?ref=main","Dir":"x"},
+	{"Key":"none","Source":"git::https://github.com/o/r.git","Dir":"x"},
+	{"Key":"archive","Source":"https://example.com/mod.zip","Dir":"x"}
+]}`
+	writeFile(t, filepath.Join(dir, ".terraform/modules/modules.json"), mj)
+	mods, err := NewParser(dir).ParseModules()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"tag": PinExact, "sha": PinExact, "branch": PinUnpinned, "none": PinUnpinned, "archive": PinUnpinned}
+	for _, m := range mods {
+		if m.PinStatus != want[m.Name] {
+			t.Errorf("%s: pin %s, want %s", m.Name, m.PinStatus, want[m.Name])
+		}
+	}
+}
+
+func TestClassifyConstraint(t *testing.T) {
+	tests := map[string]string{
+		"":              PinUnpinned,
+		"  ":            PinUnpinned,
+		"5.1.2":         PinExact,
+		"= 5.1.2":       PinExact,
+		"=5.1.2":        PinExact,
+		"1.0.0-beta.1":  PinExact,
+		"~> 5.0":        PinRange,
+		"~> 5.1.2":      PinRange,
+		">= 1.0":        PinRange,
+		">= 1.0, < 2.0": PinRange,
+		"< 3":           PinRange,
+		"!= 1.2.3":      PinRange,
+		"5.1":           PinRange, // partial version is not a fixed release
+		unresolved:      pinNotChecked,
+	}
+	for in, want := range tests {
+		if got := classifyConstraint(in); got != want {
+			t.Errorf("classifyConstraint(%q) = %s, want %s", in, got, want)
+		}
+	}
+}
+
+func TestParseProviders_PinStatus(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, ".terraform.lock.hcl"), `
+provider "registry.terraform.io/hashicorp/aws" {
+  version     = "5.82.2"
+  constraints = "~> 5.82"
+}
+provider "registry.terraform.io/hashicorp/random" {
+  version     = "3.6.0"
+  constraints = "3.6.0"
+}
+provider "registry.terraform.io/hashicorp/null" {
+  version = "3.2.4"
+}
+`)
+	provs, err := NewParser(dir).ParseProviders()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"aws": PinRange, "random": PinExact, "null": PinUnpinned}
+	for _, pr := range provs {
+		if pr.PinStatus != want[pr.Name] {
+			t.Errorf("%s: pin %s, want %s", pr.Name, pr.PinStatus, want[pr.Name])
+		}
+	}
+}
+
+func TestParseBackend_TFJSON(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "backend.tf.json"), `{"terraform":{"backend":{"s3":{"bucket":"json-bucket","key":"a/b/c.tfstate"}}}}`)
+	cfg, err := NewParser(dir).ParseBackend()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Type != "s3" || cfg.Bucket != "json-bucket" || cfg.Key != "a_b_c.tfstate" {
+		t.Errorf("unexpected backend from tf.json: %+v", cfg)
+	}
+}
+
+func TestModuleCalls_TFJSON(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "mods.tf.json"), `{"module":{"vpc":{"source":"terraform-aws-modules/vpc/aws","version":"5.1.0"}}}`)
+	calls := moduleCalls(dir)
+	if calls["vpc"].Version != "5.1.0" || calls["vpc"].Source != "terraform-aws-modules/vpc/aws" {
+		t.Errorf("unexpected calls: %+v", calls)
+	}
+}
+
+func TestParseBackend_IdentityFallback(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "main.tf"), `resource "null_resource" "a" {}`)
+
+	cfg, err := NewParser(dir).WithIdentity("payments-service").ParseBackend()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Type != "local" || cfg.Workspace != "payments-service" {
+		t.Errorf("identity should name the workspace when there is no backend, got %+v", cfg)
+	}
+}
+
+func TestParseBackend_BackendWinsOverIdentity(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "main.tf"), "terraform {\n backend \"s3\" {\n bucket = \"b\"\n key = \"k\"\n }\n}")
+
+	cfg, err := NewParser(dir).WithIdentity("payments-service").ParseBackend()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Type != "s3" || cfg.Bucket != "b" || cfg.Key != "k" {
+		t.Errorf("a real backend must take precedence over --repo, got %+v", cfg)
 	}
 }

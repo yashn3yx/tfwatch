@@ -19,6 +19,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"os"
 
 	"github.com/CloudPulse-HQ/tfwatch/internal/tfwatch"
@@ -39,36 +40,56 @@ type Config struct {
 	OTELEndpoint string
 	OTELInsecure bool
 	ListOnly     bool
+	Repo         string // repo/application identifier label
 }
 
 func main() {
 	cfg := parseFlags()
 	printBanner()
 
+	if err := run(cfg); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// run executes a tfwatch invocation. It returns an error instead of exiting so
+// that deferred OTEL shutdown (which flushes metrics) always runs.
+func run(cfg Config) error {
 	if cfg.ListOnly {
-		if err := listDependencies(cfg); err != nil {
-			log.Fatal(err)
-		}
-		return
+		return listDependencies(cfg)
+	}
+
+	if cfg.OTELInsecure && !isLocalEndpoint(cfg.OTELEndpoint) {
+		log.Printf("Warning: sending metrics to %s without TLS; pass --otel-insecure=false to enable TLS", cfg.OTELEndpoint)
 	}
 
 	ctx := context.Background()
 	shutdown, err := initOTEL(ctx, cfg)
 	if err != nil {
-		log.Fatalf("Failed to initialize OTEL: %v", err)
+		return fmt.Errorf("failed to initialize OTEL: %w", err)
 	}
-	defer func() { _ = shutdown(ctx) }()
 
 	collector := tfwatch.NewCollector(tfwatch.CollectorConfig{
 		Directory:    cfg.Directory,
 		Phase:        cfg.Phase,
 		OTELEndpoint: cfg.OTELEndpoint,
+		Repo:         cfg.Repo,
 	})
-	if err := collector.Collect(ctx); err != nil {
-		log.Fatalf("Failed to collect dependencies: %v", err)
+	collectErr := collector.Collect(ctx)
+
+	// Always flush, and surface export failures: a silent drop defeats the tool.
+	if err := shutdown(ctx); err != nil {
+		if collectErr != nil {
+			return fmt.Errorf("%w (also failed to flush metrics: %w)", collectErr, err)
+		}
+		return fmt.Errorf("failed to flush metrics to %s: %w", cfg.OTELEndpoint, err)
+	}
+	if collectErr != nil {
+		return fmt.Errorf("failed to collect dependencies: %w", collectErr)
 	}
 
 	fmt.Println("\nDone. Metrics published to", cfg.OTELEndpoint)
+	return nil
 }
 
 func listDependencies(cfg Config) error {
@@ -93,6 +114,7 @@ func parseFlagsFrom(args []string) (Config, int) {
 	fs.StringVar(&cfg.Phase, "phase", "plan", "Terraform phase: plan or apply")
 	fs.StringVar(&cfg.OTELEndpoint, "otel-endpoint", "localhost:4317", "OTEL collector endpoint")
 	fs.BoolVar(&cfg.OTELInsecure, "otel-insecure", true, "Use insecure gRPC connection")
+	fs.StringVar(&cfg.Repo, "repo", os.Getenv("TFWATCH_REPO"), "Repo/application identifier for the repo label (or $TFWATCH_REPO). Optional when the backend identifies the workspace; use it when there is no cloud/s3 backend")
 	fs.BoolVar(&cfg.ListOnly, "list", false, "List modules and providers without publishing metrics")
 	showVersion := fs.Bool("version", false, "Show version")
 
@@ -151,4 +173,17 @@ func initOTEL(ctx context.Context, cfg Config) (func(context.Context) error, err
 
 func printBanner() {
 	fmt.Printf("tfwatch %s — Terraform Dependency Tracker\n", version)
+}
+
+// isLocalEndpoint reports whether a host:port endpoint points at the local machine.
+func isLocalEndpoint(endpoint string) bool {
+	host := endpoint
+	if h, _, err := net.SplitHostPort(endpoint); err == nil {
+		host = h
+	}
+	switch host {
+	case "localhost", "127.0.0.1", "::1", "[::1]":
+		return true
+	}
+	return false
 }

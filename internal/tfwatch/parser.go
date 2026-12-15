@@ -11,6 +11,7 @@ import (
 
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclparse"
+	"github.com/zclconf/go-cty/cty"
 )
 
 // BackendConfig describes the detected Terraform backend (cloud or s3).
@@ -25,6 +26,15 @@ type BackendConfig struct {
 // Parser reads Terraform configuration and generated files from a directory.
 type Parser struct {
 	directory string
+	identity  string // user-supplied identifier, used when no backend is found
+}
+
+// WithIdentity sets a user-supplied identifier (e.g. repo or application name).
+// It is used as the workspace identity when no cloud or s3 backend is found,
+// instead of guessing from the directory name.
+func (p *Parser) WithIdentity(id string) *Parser {
+	p.identity = id
+	return p
 }
 
 // NewParser returns a Parser rooted at the given directory.
@@ -44,6 +54,39 @@ type moduleEntry struct {
 	Dir     string `json:"Dir"`
 }
 
+// unresolved is the label value used when a configuration value is not a
+// literal string (for example a variable or local reference).
+const unresolved = "unknown"
+
+// stringAttr evaluates an attribute expression without a variable context and
+// returns its string value. ok is false when the expression is not a literal
+// string (variable reference, function call, null, non-string type, ...).
+func stringAttr(attrs hcl.Attributes, name string) (value string, present, ok bool) {
+	attr, found := attrs[name]
+	if !found {
+		return "", false, false
+	}
+	val, diags := attr.Expr.Value(nil)
+	if diags.HasErrors() || val.IsNull() || !val.IsKnown() || val.Type() != cty.String {
+		return "", true, false
+	}
+	return val.AsString(), true, true
+}
+
+// literalOrUnresolved returns the literal string for name, unresolved when the
+// attribute exists but cannot be evaluated statically, and "" when absent.
+func literalOrUnresolved(attrs hcl.Attributes, name string) string {
+	v, present, ok := stringAttr(attrs, name)
+	switch {
+	case ok:
+		return v
+	case present:
+		return unresolved
+	default:
+		return ""
+	}
+}
+
 // needsInit checks whether terraform init has been run by looking for generated files.
 func (p *Parser) needsInit() bool {
 	lockFile := filepath.Join(p.directory, ".terraform.lock.hcl")
@@ -56,7 +99,7 @@ func (p *Parser) needsInit() bool {
 // runInit runs terraform init in the configured directory.
 func (p *Parser) runInit() error {
 	fmt.Printf("Running terraform init in %s...\n", p.directory)
-	cmd := exec.Command("terraform", "init")
+	cmd := exec.Command("terraform", "init", "-input=false", "-backend=false")
 	cmd.Dir = p.directory
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
@@ -90,16 +133,21 @@ func (p *Parser) ParseModules() ([]Module, error) {
 		return nil, err
 	}
 
+	resolved := p.resolveModules(mj.Modules)
+
 	var modules []Module
 	for _, entry := range mj.Modules {
 		// Skip root entry
 		if entry.Key == "" {
 			continue
 		}
+		r := resolved[entry.Key]
 		modules = append(modules, Module{
-			Name:    entry.Key,
-			Source:  entry.Source,
-			Version: entry.Version,
+			Name:       entry.Key,
+			Source:     entry.Source,
+			Version:    r.Version,
+			Constraint: r.Constraint,
+			PinStatus:  r.PinStatus,
 		})
 	}
 
@@ -144,20 +192,22 @@ func (p *Parser) ParseProviders() ([]Provider, error) {
 
 		source := block.Labels[0]
 
-		attrs, _ := block.Body.JustAttributes()
-		var version string
-		if v, ok := attrs["version"]; ok {
-			val, _ := v.Expr.Value(nil)
-			version = val.AsString()
+		attrs, diag := block.Body.JustAttributes()
+		if diag.HasErrors() {
+			return nil, fmt.Errorf("provider %q: %w", source, diag)
 		}
+		version, _, _ := stringAttr(attrs, "version")
+		constraints, _, _ := stringAttr(attrs, "constraints")
 
 		// Derive short name from source path
 		parts := filepath.Base(source)
 
 		providers = append(providers, Provider{
-			Name:    parts,
-			Source:  source,
-			Version: version,
+			Name:       parts,
+			Source:     source,
+			Version:    version,
+			Constraint: constraints,
+			PinStatus:  classifyConstraint(constraints),
 		})
 	}
 
@@ -167,24 +217,7 @@ func (p *Parser) ParseProviders() ([]Provider, error) {
 // ParseBackend scans *.tf files in the directory for terraform {} blocks
 // and auto-detects the backend type (cloud or s3).
 func (p *Parser) ParseBackend() (*BackendConfig, error) {
-	files, err := filepath.Glob(filepath.Join(p.directory, "*.tf"))
-	if err != nil {
-		return nil, fmt.Errorf("failed to glob tf files: %w", err)
-	}
-
-	parser := hclparse.NewParser()
-
-	for _, file := range files {
-		data, err := os.ReadFile(file)
-		if err != nil {
-			continue
-		}
-
-		f, diag := parser.ParseHCL(data, file)
-		if diag.HasErrors() {
-			continue
-		}
-
+	for _, f := range loadFiles(hclparse.NewParser(), p.directory) {
 		content, _, diag := f.Body.PartialContent(&hcl.BodySchema{
 			Blocks: []hcl.BlockHeaderSchema{
 				{Type: "terraform"},
@@ -204,7 +237,19 @@ func (p *Parser) ParseBackend() (*BackendConfig, error) {
 		}
 	}
 
-	return nil, fmt.Errorf("no backend configuration found in %s", p.directory)
+	// No cloud or s3 backend: local state, or a backend type tfwatch does not
+	// model (gcs, azurerm, ...). Report it instead of refusing. The user-supplied
+	// identity names the workspace; without one the directory name is a weak
+	// stand-in, so say so.
+	if p.identity != "" {
+		return &BackendConfig{Type: "local", Workspace: p.identity}, nil
+	}
+	name := filepath.Base(p.directory)
+	if abs, err := filepath.Abs(p.directory); err == nil {
+		name = filepath.Base(abs)
+	}
+	log.Printf("Warning: no cloud or s3 backend found in %s; using directory name %q as the workspace. Pass --repo (or set TFWATCH_REPO) to give it a stable identity", p.directory, name)
+	return &BackendConfig{Type: "local", Workspace: name}, nil
 }
 
 func (p *Parser) parseCloudBlock(tfBlock *hcl.Block) *BackendConfig {
@@ -220,11 +265,7 @@ func (p *Parser) parseCloudBlock(tfBlock *hcl.Block) *BackendConfig {
 	cloudBlock := content.Blocks[0]
 	attrs, _ := cloudBlock.Body.JustAttributes()
 
-	var org string
-	if v, ok := attrs["organization"]; ok {
-		val, _ := v.Expr.Value(nil)
-		org = val.AsString()
-	}
+	org := literalOrUnresolved(attrs, "organization")
 
 	// Parse workspaces {} nested block
 	var workspace string
@@ -235,10 +276,7 @@ func (p *Parser) parseCloudBlock(tfBlock *hcl.Block) *BackendConfig {
 	})
 	if wsContent != nil && len(wsContent.Blocks) > 0 {
 		wsAttrs, _ := wsContent.Blocks[0].Body.JustAttributes()
-		if v, ok := wsAttrs["name"]; ok {
-			val, _ := v.Expr.Value(nil)
-			workspace = val.AsString()
-		}
+		workspace = literalOrUnresolved(wsAttrs, "name")
 	}
 
 	return &BackendConfig{
@@ -265,15 +303,8 @@ func (p *Parser) parseS3Backend(tfBlock *hcl.Block) *BackendConfig {
 
 		attrs, _ := block.Body.JustAttributes()
 
-		var bucket, key string
-		if v, ok := attrs["bucket"]; ok {
-			val, _ := v.Expr.Value(nil)
-			bucket = val.AsString()
-		}
-		if v, ok := attrs["key"]; ok {
-			val, _ := v.Expr.Value(nil)
-			key = strings.ReplaceAll(val.AsString(), "/", "_")
-		}
+		bucket := literalOrUnresolved(attrs, "bucket")
+		key := strings.ReplaceAll(literalOrUnresolved(attrs, "key"), "/", "_")
 
 		return &BackendConfig{
 			Type:   "s3",
@@ -283,4 +314,22 @@ func (p *Parser) parseS3Backend(tfBlock *hcl.Block) *BackendConfig {
 	}
 
 	return nil
+}
+
+// moduleVersion returns the resolved version for a module entry. Registry
+// modules carry a version in modules.json; local and git modules do not, so
+// they get a descriptive value instead of an empty label.
+func moduleVersion(e moduleEntry) string {
+	if e.Version != "" {
+		return e.Version
+	}
+	src := e.Source
+	switch {
+	case strings.HasPrefix(src, "./"), strings.HasPrefix(src, "../"), e.Source == "":
+		return "local"
+	case gitRef(src) != "":
+		return gitRef(src)
+	default:
+		return "unpinned"
+	}
 }

@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"testing"
+	"time"
 )
 
 func captureStdout(fn func()) string {
@@ -152,7 +154,55 @@ func TestInitOTEL(t *testing.T) {
 			if shutdown == nil {
 				t.Fatal("expected non-nil shutdown function")
 			}
-			shutdown(ctx)
+			// Nothing is recorded, so shutdown has nothing to export; the short
+			// deadline keeps this from waiting on (or reaching) a real collector.
+			sctx, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
+			defer cancel()
+			_ = shutdown(sctx)
 		})
+	}
+}
+
+func TestIsLocalEndpoint(t *testing.T) {
+	tests := map[string]bool{
+		"localhost:4317":      true,
+		"127.0.0.1:4317":      true,
+		"[::1]:4317":          true,
+		"localhost":           true,
+		"otel.example.com:43": false,
+		"10.0.0.5:4317":       false,
+	}
+	for in, want := range tests {
+		if got := isLocalEndpoint(in); got != want {
+			t.Errorf("isLocalEndpoint(%q) = %v, want %v", in, got, want)
+		}
+	}
+}
+
+func TestRun_UnreachableEndpointFails(t *testing.T) {
+	t.Setenv("OTEL_EXPORTER_OTLP_TIMEOUT", "300") // ms; default is 10s
+	dir := t.TempDir()
+	// Pre-created lock file: no terraform init, and a local backend fallback.
+	if err := os.WriteFile(filepath.Join(dir, ".terraform.lock.hcl"),
+		[]byte("provider \"registry.terraform.io/hashicorp/null\" {\n  version = \"3.2.4\"\n}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg := Config{Directory: dir, Phase: "plan", OTELEndpoint: "127.0.0.1:1", OTELInsecure: true}
+	var err error
+	captureStdout(func() { err = run(cfg) })
+	if err == nil {
+		t.Fatal("run() must fail when metrics cannot be delivered")
+	}
+}
+
+func TestRun_ListOnly(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".terraform.lock.hcl"), []byte(""), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var err error
+	captureStdout(func() { err = run(Config{Directory: dir, ListOnly: true}) })
+	if err != nil {
+		t.Fatalf("list mode: %v", err)
 	}
 }
