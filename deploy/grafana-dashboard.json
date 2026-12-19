@@ -325,6 +325,245 @@
       },
       "fieldConfig": {
         "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "mappings": []
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "exact"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "range"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unpinned"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "local"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unknown"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 4
+      },
+      "id": 40,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "sort": "desc",
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.3",
+      "targets": [
+        {
+          "expr": "count by (pin_status) (terraform_dependency_version{terraform_version=~\"$terraform_version\",backend_type=~\"$backend_type\",backend_org=~\"$backend_org\",backend_workspace=~\"$backend_workspace\",phase=~\"$phase\"})",
+          "instant": true,
+          "legendFormat": "{{pin_status}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Pin Status",
+      "type": "piechart"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "footer": {
+              "reducers": [
+                "countAll"
+              ]
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 16,
+        "x": 8,
+        "y": 4
+      },
+      "id": 41,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [
+          {
+            "desc": false,
+            "displayName": "Pin"
+          }
+        ]
+      },
+      "pluginVersion": "12.3.3",
+      "targets": [
+        {
+          "expr": "terraform_dependency_version{pin_status=~\"range|unpinned\",terraform_version=~\"$terraform_version\",backend_type=~\"$backend_type\",backend_org=~\"$backend_org\",backend_workspace=~\"$backend_workspace\",phase=~\"$phase\"}",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Not Exactly Pinned (range / unpinned)",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true,
+              "__name__": true,
+              "phase": true,
+              "type": false,
+              "terraform_version": true,
+              "backend_type": true,
+              "backend_org": true
+            },
+            "indexByName": {
+              "repo": 0,
+              "backend_workspace": 1,
+              "type": 2,
+              "dependency_name": 3,
+              "dependency_version": 4,
+              "pin_status": 5,
+              "dependency_constraint": 6,
+              "dependency_source": 7
+            },
+            "renameByName": {
+              "repo": "Repo",
+              "backend_workspace": "Workspace / Key",
+              "type": "Type",
+              "dependency_name": "Name",
+              "dependency_version": "Version",
+              "pin_status": "Pin",
+              "dependency_constraint": "Constraint",
+              "dependency_source": "Source"
+            }
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "fieldConfig": {
+        "defaults": {
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -404,7 +643,7 @@
         "h": 14,
         "w": 24,
         "x": 0,
-        "y": 4
+        "y": 12
       },
       "id": 10,
       "options": {
@@ -445,7 +684,10 @@
               "dependency_version": 6,
               "phase": 3,
               "terraform_version": 8,
-              "type": 4
+              "type": 4,
+              "repo": 9,
+              "pin_status": 10,
+              "dependency_constraint": 11
             },
             "renameByName": {
               "backend_org": "Org / Bucket",
@@ -456,7 +698,10 @@
               "dependency_version": "Version",
               "phase": "Phase",
               "terraform_version": "TF Version",
-              "type": "Type"
+              "type": "Type",
+              "repo": "Repo",
+              "pin_status": "Pin",
+              "dependency_constraint": "Constraint"
             }
           }
         }
@@ -503,7 +748,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 18
+        "y": 26
       },
       "id": 20,
       "options": {
@@ -544,7 +789,10 @@
               "backend_workspace": 2,
               "dependency_name": 3,
               "dependency_version": 4,
-              "terraform_version": 5
+              "terraform_version": 5,
+              "repo": 6,
+              "pin_status": 7,
+              "dependency_constraint": 8
             },
             "renameByName": {
               "backend_org": "Org / Bucket",
@@ -552,7 +800,10 @@
               "backend_workspace": "Workspace / Key",
               "dependency_name": "Provider",
               "dependency_version": "Version",
-              "terraform_version": "TF Version"
+              "terraform_version": "TF Version",
+              "repo": "Repo",
+              "pin_status": "Pin",
+              "dependency_constraint": "Constraint"
             }
           }
         }
@@ -599,7 +850,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 28
+        "y": 36
       },
       "id": 30,
       "options": {
@@ -640,7 +891,10 @@
               "dependency_name": 3,
               "dependency_source": 5,
               "dependency_version": 4,
-              "terraform_version": 6
+              "terraform_version": 6,
+              "repo": 7,
+              "pin_status": 8,
+              "dependency_constraint": 9
             },
             "renameByName": {
               "backend_org": "Org / Bucket",
@@ -649,7 +903,10 @@
               "dependency_name": "Module",
               "dependency_source": "Source",
               "dependency_version": "Version",
-              "terraform_version": "TF Version"
+              "terraform_version": "TF Version",
+              "repo": "Repo",
+              "pin_status": "Pin",
+              "dependency_constraint": "Constraint"
             }
           }
         }
@@ -774,7 +1031,7 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "tfwatch — Terraform Dependency Tracker",
+  "title": "tfwatch \u2014 Terraform Dependency Tracker",
   "uid": "tfwatch-main",
   "version": 1
 }

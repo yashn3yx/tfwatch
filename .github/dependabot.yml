@@ -5,9 +5,26 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    # The otel modules (and grpc) are interdependent and must move together;
+    # one PR per module breaks go.mod consistency.
+    groups:
+      opentelemetry:
+        patterns:
+          - "go.opentelemetry.io/*"
+      grpc:
+        patterns:
+          - "google.golang.org/grpc*"
+          - "google.golang.org/genproto*"
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # The Pages actions are versioned together; bump them in one PR.
+    groups:
+      github-pages:
+        patterns:
+          - "actions/configure-pages"
+          - "actions/upload-pages-artifact"
+          - "actions/deploy-pages"

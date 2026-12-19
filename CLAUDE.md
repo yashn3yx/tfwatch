@@ -1,7 +1,7 @@
-# tfwatch — Claude Code Configuration
+# tfwatch
 
-Read and follow these files for every session:
-- `prompts/CONTEXT.md` — project context, conventions, file ownership boundaries
-- `prompts/GUARDRAILS.md` — AI safety rules and hard boundaries
+Before changing code, read:
+- `prompts/CONTEXT.md`: architecture, conventions, commit and branch rules
+- `prompts/GUARDRAILS.md`: hard boundaries (metric name and labels are a stable API, tool stays stateless and one-shot, no new dependencies without approval)
 
-Agent personas are defined in `prompts/agents/`. Slash commands in `.claude/commands/` load these personas. See `AGENTS.md` for full usage guide.
+Run `make ci` (lint, test, build) before pushing.
