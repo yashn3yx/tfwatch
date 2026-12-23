@@ -22,7 +22,7 @@
                 <a href="getting-started.html" class="nav-item">Install</a>
                 <a href="docs.html" class="nav-item">Docs</a>
                 <button class="theme-toggle" aria-label="Toggle dark mode">🌙</button>
-                <a href="https://github.com/CloudPulse-HQ/tfwatch" class="nav-item nav-cta">GitHub</a>
+                <a href="https://github.com/yashn3yx/tfwatch" class="nav-item nav-cta">GitHub</a>
             </div>
         </div>
     </nav>
@@ -99,6 +99,18 @@
                             <td style="padding: 6px 0;"><code>dependency_version</code></td>
                             <td style="padding: 6px 0; color: var(--color-text-secondary);">Semver string</td>
                         </tr>
+                        <tr style="border-bottom: 1px solid var(--color-border);">
+                            <td style="padding: 6px 0;"><code>dependency_constraint</code></td>
+                            <td style="padding: 6px 0; color: var(--color-text-secondary);">Constraint as declared, e.g. <code>~&gt; 5.0</code></td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--color-border);">
+                            <td style="padding: 6px 0;"><code>pin_status</code></td>
+                            <td style="padding: 6px 0; color: var(--color-text-secondary);"><code>exact</code>, <code>range</code>, <code>unpinned</code>, <code>local</code></td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--color-border);">
+                            <td style="padding: 6px 0;"><code>repo</code></td>
+                            <td style="padding: 6px 0; color: var(--color-text-secondary);">Optional repo/application name you pass with <code>--repo</code>, e.g. <code>payments-service</code></td>
+                        </tr>
                         <tr>
                             <td style="padding: 6px 0;"><code>terraform_version</code></td>
                             <td style="padding: 6px 0; color: var(--color-text-secondary);">CLI version</td>
@@ -170,17 +182,17 @@ count by (dependency_name,
             <div style="margin-top: 48px;">
                 <h3>Guides</h3>
                 <ul style="padding-left: 20px; line-height: 2;">
-                    <li><a href="https://github.com/CloudPulse-HQ/tfwatch/blob/main/docs/deployment.md">Deployment</a> — Local stack setup, cloud provider endpoints, CI/CD integration</li>
-                    <li><a href="https://github.com/CloudPulse-HQ/tfwatch/blob/main/docs/testing.md">Testing</a> — Using example repos, generating sample data, verifying in Grafana</li>
-                    <li><a href="https://github.com/CloudPulse-HQ/tfwatch/blob/main/docs/metrics.md">Metrics</a> — Metric format, all labels, PromQL use cases</li>
+                    <li><a href="https://github.com/yashn3yx/tfwatch/blob/main/docs/deployment.md">Deployment</a> — Local stack setup, cloud provider endpoints, CI/CD integration</li>
+                    <li><a href="https://github.com/yashn3yx/tfwatch/blob/main/docs/testing.md">Testing</a> — Using example repos, generating sample data, verifying in Grafana</li>
+                    <li><a href="https://github.com/yashn3yx/tfwatch/blob/main/docs/metrics.md">Metrics</a> — Metric format, all labels, PromQL use cases</li>
                 </ul>
 
                 <h3 style="margin-top: 24px;">Further Reading</h3>
                 <ul style="padding-left: 20px; line-height: 2;">
-                    <li><a href="https://github.com/CloudPulse-HQ/tfwatch/blob/main/DESIGN.md">DESIGN.md</a> — Architecture, backend detection, metric format decisions</li>
-                    <li><a href="https://github.com/CloudPulse-HQ/tfwatch/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> — Development setup, testing, PR guidelines</li>
-                    <li><a href="https://github.com/CloudPulse-HQ/tfwatch/blob/main/CHANGELOG.md">CHANGELOG.md</a> — Version history</li>
-                    <li><a href="https://github.com/CloudPulse-HQ/tfwatch/tree/main/examples">examples/</a> — 10 sample Terraform repos for testing</li>
+                    <li><a href="https://github.com/yashn3yx/tfwatch/blob/main/DESIGN.md">DESIGN.md</a> — Architecture, backend detection, metric format decisions</li>
+                    <li><a href="https://github.com/yashn3yx/tfwatch/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> — Development setup, testing, PR guidelines</li>
+                    <li><a href="https://github.com/yashn3yx/tfwatch/blob/main/CHANGELOG.md">CHANGELOG.md</a> — Version history</li>
+                    <li><a href="https://github.com/yashn3yx/tfwatch/tree/main/examples">examples/</a> — 10 sample Terraform repos for testing</li>
                 </ul>
             </div>
         </div>

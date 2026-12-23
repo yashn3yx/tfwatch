@@ -52,6 +52,12 @@ tfwatch scans all `*.tf` files in the target directory for `terraform {}` blocks
    ```
    Extracts `bucket` and `key`. The key is normalized by replacing `/` with `_` to produce cleaner label values (e.g., `prod_vpc_terraform.tfstate`). Sets `backend_type = "s3"`.
 
+If neither is found (local state, or a backend tfwatch does not model such as `gcs`), the repo is reported with `backend_type = "local"` and the directory name as the workspace, so its dependencies are still visible. If the user passes `--repo`, that value names the workspace; otherwise the directory name is used and a warning asks for `--repo`.
+
+### Identity
+
+By default a workspace is identified by its backend (`backend_org` + `backend_workspace`). tfwatch does not guess a repository from git remotes, which are unreliable in CI checkouts. Users who want an explicit repo/application name pass `--repo` (or `TFWATCH_REPO`), for example from a pipeline input. A recognised backend always wins for `backend_*` labels; `--repo` only adds the `repo` label there. Non-literal values (for example `bucket = var.bucket`) cannot be resolved statically and are reported as `unknown`. Both `*.tf` and `*.tf.json` files are read.
+
 The first match wins — if a file has both `cloud {}` and `backend "s3" {}`, the cloud block takes precedence. This matches Terraform's own behavior where `cloud {}` overrides legacy backend blocks.
 
 ### Why auto-detect?
@@ -72,20 +78,23 @@ All version and context information is encoded in labels rather than in the metr
 
 ### Why gauge and not counter?
 
-A counter would require tracking "new versions" over time. tfwatch is a point-in-time scanner — it reports what's deployed right now. A gauge with value `1` means "this dependency exists at this version in this repo." When a version changes, the old series disappears and a new one appears.
+A counter would require tracking "new versions" over time. tfwatch is a point-in-time scanner — it reports what's deployed right now. A gauge with value `1` means "this dependency exists at this version in this repo." When a version changes a new series appears; the old one remains until the collector's `metric_expiration` passes (see Staleness in [docs/metrics.md](docs/metrics.md)).
 
 ## Label Schema
 
 | Label | Source | Purpose |
 |-------|--------|---------|
-| `backend_type` | Parsed from `.tf` | Distinguish Cloud vs S3 repos |
+| `backend_type` | Parsed from `.tf` / `.tf.json` | `workspace`, `s3`, or `local` (no recognised backend) |
 | `backend_org` | `organization` or `bucket` | Group by org/account |
 | `backend_workspace` | `workspaces.name` or `key` | Identify the specific deployment |
+| `repo` | `--repo` / `$TFWATCH_REPO` | Optional repo or application identifier chosen by the user |
 | `phase` | `--phase` flag | Separate plan-time from apply-time scans |
 | `type` | Derived | `module` or `provider` |
 | `dependency_name` | Module key or provider basename | Human-readable short name |
 | `dependency_source` | Registry path | Full source for disambiguation |
 | `dependency_version` | Lock file / modules.json | The resolved version string |
+| `dependency_constraint` | `.tf` module block / lock file | The constraint as declared |
+| `pin_status` | Derived | `exact`, `range`, `unpinned`, `local` — see [docs/metrics.md](docs/metrics.md) |
 | `terraform_version` | `terraform version -json` | Track Terraform CLI drift |
 
 ### Unified org/workspace labels
@@ -96,7 +105,9 @@ Both `backend_org` and `backend_workspace` are used regardless of backend type. 
 
 ### Modules
 
-Modules are read from `.terraform/modules/modules.json`, which Terraform generates during `init`. This file contains the resolved source and version for every module in the configuration. The root module entry (empty `Key`) is skipped.
+Modules are read from `.terraform/modules/modules.json`, which Terraform generates during `init`. This file contains the resolved source and version for every module in the configuration, including nested ones (keys like `vpc.sg`). The root module entry (empty `Key`) is skipped.
+
+modules.json does not record the *constraint* a module was called with. tfwatch reads it from the `module "x" {}` block in the calling module's own source (`Dir` of the parent entry), so inner modules get their real constraint too. Local-path submodules inherit their parent's version and pin status; git modules use their `ref=`.
 
 ### Providers
 

@@ -9,7 +9,9 @@ receivers:
 exporters:
   prometheus:
     endpoint: 0.0.0.0:8889
-    metric_expiration: 168h
+    # One-shot pushes leave old series (e.g. previous versions) visible until they expire.
+    # Keep this just above the longest gap between tfwatch runs.
+    metric_expiration: 24h
   debug:
     verbosity: detailed
 

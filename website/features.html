@@ -22,7 +22,7 @@
                 <a href="getting-started.html" class="nav-item">Install</a>
                 <a href="docs.html" class="nav-item">Docs</a>
                 <button class="theme-toggle" aria-label="Toggle dark mode">🌙</button>
-                <a href="https://github.com/CloudPulse-HQ/tfwatch" class="nav-item nav-cta">GitHub</a>
+                <a href="https://github.com/yashn3yx/tfwatch" class="nav-item nav-cta">GitHub</a>
             </div>
         </div>
     </nav>
@@ -39,27 +39,27 @@
                     <span class="feature-icon" style="font-size: 32px;">🔍</span>
                     <h3>Backend Auto-Detection</h3>
                     <p>tfwatch reads your <code>*.tf</code> files and automatically detects whether you're using Terraform Cloud (<code>cloud {}</code> block) or S3 (<code>backend "s3" {}</code> block). Organization, workspace, bucket, and key are all extracted automatically.</p>
-                    <p style="margin-top: 12px;">No <code>--workspace</code> or <code>--backend</code> flags needed.</p>
+                    <p style="margin-top: 12px;">The backend identifies the workspace, so no flags are needed. With no cloud or S3 backend, pass <code>--repo</code> to name it. <code>--repo</code> is otherwise an optional extra label.</p>
                 </div>
 
                 <div class="feature-card" style="text-align: left; padding: 32px;">
                     <span class="feature-icon" style="font-size: 32px;">📦</span>
                     <h3>Module Tracking</h3>
                     <p>Reads <code>.terraform/modules/modules.json</code> (created by <code>terraform init</code>) to extract every module with its source and version. If init hasn't been run, tfwatch runs it automatically.</p>
-                    <p style="margin-top: 12px;">See which repos use which module versions at a glance.</p>
+                    <p style="margin-top: 12px;">Nested modules are followed, and each module's constraint is read from the <code>.tf</code> file that calls it, so inner modules get a real pin status. Registry, git (SHA, tag or branch) and local sources are all handled.</p>
                 </div>
 
                 <div class="feature-card" style="text-align: left; padding: 32px;">
                     <span class="feature-icon" style="font-size: 32px;">🔌</span>
                     <h3>Provider Tracking</h3>
                     <p>Parses <code>.terraform.lock.hcl</code> using the HCL parser to extract every provider with its registry source and pinned version.</p>
-                    <p style="margin-top: 12px;">Spot provider version drift across dozens of repos.</p>
+                    <p style="margin-top: 12px;">The declared constraint is recorded next to the locked version. Spot provider drift and loose constraints across dozens of repos.</p>
                 </div>
 
                 <div class="feature-card" style="text-align: left; padding: 32px;">
                     <span class="feature-icon" style="font-size: 32px;">📊</span>
                     <h3>OpenTelemetry Native</h3>
-                    <p>Publishes a single gauge metric (<code>terraform_dependency_version</code>) via OTEL gRPC. All version information lives in labels for flexible querying.</p>
+                    <p>Publishes a single gauge metric (<code>terraform_dependency_version</code>) over OTLP gRPC or HTTP. All version information lives in labels for flexible querying. The standard <code>OTEL_EXPORTER_OTLP_*</code> variables set endpoints, headers and certificates.</p>
                     <p style="margin-top: 12px;">Works with any OTEL-compatible backend: Prometheus, Datadog, Grafana Cloud, New Relic, and more.</p>
                 </div>
 
@@ -69,6 +69,7 @@
                     <p>Ships with a Grafana dashboard auto-provisioned via Docker Compose. Includes:</p>
                     <ul style="margin-top: 8px; padding-left: 20px;">
                         <li><strong>Stats &amp; Charts</strong> — repo/dependency/provider/module counts, backend type donut</li>
+                        <li><strong>Pin Status</strong> — a donut and a "Not Exactly Pinned" table for range and unpinned dependencies</li>
                         <li><strong>Searchable Tables</strong> — all dependencies, providers across repos, modules across repos</li>
                         <li><strong>Filter Bar</strong> — filter by TF version, backend type, org, workspace, phase, dependency type</li>
                     </ul>
@@ -78,7 +79,7 @@
                     <span class="feature-icon" style="font-size: 32px;">⚡</span>
                     <h3>Zero Config & CI/CD Ready</h3>
                     <p>Just point it at a directory. Backend detection, <code>terraform init</code>, and metric publishing all happen automatically. Single static binary with no runtime dependencies.</p>
-                    <p style="margin-top: 12px;">Use <code>--phase apply</code> in your pipeline to tag metrics by deployment stage.</p>
+                    <p style="margin-top: 12px;">Run it right after <code>terraform apply</code> with <code>--phase apply</code> so the metrics describe what was just applied.</p>
                 </div>
             </div>
 
@@ -92,9 +93,9 @@
                 <div style="margin-top: 32px;">
                     <ol style="padding-left: 20px; color: var(--color-text-secondary); line-height: 2;">
                         <li><strong>Scan</strong> — Reads all <code>*.tf</code> files and <code>.terraform.lock.hcl</code> in the target directory</li>
-                        <li><strong>Detect</strong> — Identifies the backend type (Terraform Cloud or S3) and extracts org/workspace/bucket/key</li>
-                        <li><strong>Parse</strong> — Extracts module versions from <code>modules.json</code> and provider versions from the lock file</li>
-                        <li><strong>Publish</strong> — Sends <code>terraform_dependency_version</code> gauge metrics via OTEL gRPC to your collector</li>
+                        <li><strong>Detect</strong> — Identifies the backend (Terraform Cloud or S3, or local with <code>--repo</code>) and extracts org/workspace/bucket/key</li>
+                        <li><strong>Parse</strong> — Extracts module versions from <code>modules.json</code> and provider versions from the lock file, then classifies each constraint (<code>exact</code>, <code>range</code>, <code>unpinned</code>, <code>local</code>, <code>unknown</code>)</li>
+                        <li><strong>Publish</strong> — Sends <code>terraform_dependency_version</code> gauge metrics over OTLP (gRPC or HTTP) to your backend</li>
                     </ol>
                 </div>
             </div>
@@ -109,11 +110,14 @@
   backend_type="s3",
   backend_org="acme-terraform-state",
   backend_workspace="prod_vpc_terraform_tfstate",
+  repo="payments-service",
   phase="apply",
   type="module",
   dependency_name="vpc",
   dependency_source="terraform-aws-modules/vpc/aws",
   dependency_version="5.1.2",
+  dependency_constraint="~> 5.1",
+  pin_status="range",
   terraform_version="1.9.8"
 } 1</code></pre>
             </div>

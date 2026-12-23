@@ -11,18 +11,15 @@
   <a href="https://opentelemetry.io/"><img src="https://img.shields.io/badge/OpenTelemetry-metrics-3C5AFF?logo=opentelemetry&logoColor=white" alt="OpenTelemetry"></a>
   <a href="https://goreportcard.com/report/github.com/CloudPulse-HQ/tfwatch"><img src="https://goreportcard.com/badge/github.com/CloudPulse-HQ/tfwatch" alt="Go Report Card"></a>
   <a href="https://pkg.go.dev/github.com/CloudPulse-HQ/tfwatch"><img src="https://pkg.go.dev/badge/github.com/CloudPulse-HQ/tfwatch.svg" alt="Go Reference"></a>
-  <a href="https://claude.ai/code"><img src="https://img.shields.io/badge/Built%20with-Claude%20Code-CC785C?logo=anthropic&logoColor=white" alt="Built with Claude Code"></a>
 </p>
 
 <p align="center">
-  <a href="https://cloudpulse-hq.github.io/tfwatch/"><strong>Website</strong></a> &bull;
+  <a href="https://yashn3yx.github.io/tfwatch/"><strong>Website</strong></a> &bull;
   <a href="#quick-start"><strong>Quick Start</strong></a> &bull;
   <a href="#dashboard"><strong>Dashboard</strong></a> &bull;
   <a href="#documentation"><strong>Docs</strong></a> &bull;
   <a href="CONTRIBUTING.md"><strong>Contributing</strong></a>
 </p>
-
-> **Note:** This project was built with [Claude Code](https://claude.ai/code) as an experiment in AI-assisted development.
 
 <p align="center">
   <picture>
@@ -105,7 +102,7 @@ tfwatch ships with a Grafana dashboard, auto-provisioned when you start the loca
 ### 1. Install
 
 ```bash
-go install github.com/CloudPulse-HQ/tfwatch@latest
+go install github.com/CloudPulse-HQ/tfwatch/cmd/tfwatch@latest
 ```
 
 Or build from source:
@@ -144,8 +141,10 @@ Open [http://localhost:3000](http://localhost:3000) — the dashboard is automat
 |------|---------|-------------|
 | `--dir` | `.` (current directory) | Path to Terraform configuration directory |
 | `--phase` | `plan` | Terraform phase: `plan` or `apply` |
-| `--otel-endpoint` | `localhost:4317` | OTEL collector gRPC endpoint |
-| `--otel-insecure` | `true` | Use insecure gRPC connection (disable TLS) |
+| `--otel-endpoint` | `localhost:4317` | OTLP endpoint. When unset, `OTEL_EXPORTER_OTLP_[METRICS_]ENDPOINT` is used if present |
+| `--otel-protocol` | `grpc` | `grpc` or `http` (OTLP/HTTP protobuf), or `OTEL_EXPORTER_OTLP_[METRICS_]PROTOCOL`. Auth headers and CA certs via the standard `OTEL_EXPORTER_OTLP_*` variables |
+| `--otel-insecure` | `true` | Use insecure gRPC connection (disable TLS). A warning is printed when this is used with a non-local endpoint |
+| `--repo` | `$TFWATCH_REPO` | Repo or application identifier for the `repo` label. Optional: the backend already identifies the workspace. Set it when there is no cloud/s3 backend, where it also names the workspace |
 | `--list` | `false` | Print dependencies to stdout without publishing metrics |
 | `--version` | | Print tfwatch version and exit |
 

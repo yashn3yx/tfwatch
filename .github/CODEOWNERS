@@ -1,0 +1,12 @@
+# Changes to anything that builds, releases, scans or governs the project need
+# the maintainer's review. The maintainer (repo admin) can merge their own PRs
+# once required checks pass; anyone else needs a code-owner approval.
+/.github/              @yashn3yx
+/go.mod                @yashn3yx
+/go.sum                @yashn3yx
+/.goreleaser.yml       @yashn3yx
+/.golangci.yml         @yashn3yx
+/Makefile              @yashn3yx
+/deploy/               @yashn3yx
+/SECURITY.md           @yashn3yx
+/prompts/GUARDRAILS.md @yashn3yx

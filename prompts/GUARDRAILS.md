@@ -1,6 +1,6 @@
 # AI Guardrails
 
-These rules apply to **all** AI agents and assistants working on this codebase, regardless of tool or persona.
+These rules apply to anyone, human or AI, changing this codebase.
 
 ## Hard Boundaries
 
@@ -12,6 +12,7 @@ These rules apply to **all** AI agents and assistants working on this codebase, 
 5. **Never reduce test coverage** below 80%. If your change drops coverage, add tests before merging.
 6. **Never silence linters** with `//nolint` directives unless you document the reason inline.
 7. **Never add dependencies** to `go.mod` without explicit maintainer approval. tfwatch is intentionally minimal.
+8. **Never publish secrets as metric labels.** Module sources are redacted (`redactSource`); any new label must be checked for credentials, tokens or key material before it is emitted.
 
 ### Never Build
 1. **Never make tfwatch a daemon or long-running service.** It runs once and exits.
@@ -26,6 +27,17 @@ These rules apply to **all** AI agents and assistants working on this codebase, 
 3. **CLI flag names** — renaming flags breaks existing CI/CD integrations.
 4. **Release-please configuration** — the release pipeline is fragile; changes need careful testing.
 
+## CI/CD Security
+
+This is a public repository: assume any branch or fork can contain a hostile workflow.
+
+1. **No repository-level secrets.** Any workflow on any branch can read them. If a secret is ever needed, put it in a GitHub *environment* restricted to `main` with a required reviewer.
+2. **Never use `pull_request_target` or `workflow_run`** to run code from a pull request. Never interpolate `${{ github.event.* }}` or `${{ github.head_ref }}` into a `run:` script; pass it through `env:`.
+3. **Pin every action by full commit SHA** (with the tag in a comment). The repo enforces this and only allows GitHub-owned actions plus an explicit allowlist; adding an action means editing that allowlist.
+4. **Least privilege.** Declare `permissions:` per job. The default token is read-only. Checkouts use `persist-credentials: false`.
+5. **Never print the environment, tokens or credentials** (`env`, `printenv`, `set -x` around token use, `echo ${{ secrets.* }}`).
+6. **Release tags (`v*`) are immutable** and `main` only changes through a reviewed pull request with passing checks. Do not ask for these protections to be weakened to unblock a change.
+
 ## Code Quality Gates
 
 All changes must pass before merge:
@@ -35,20 +47,6 @@ make lint     # golangci-lint with errcheck, govet, staticcheck, etc.
 make test     # go test -race -coverprofile (80% minimum)
 make build    # must compile for linux/darwin × amd64/arm64
 ```
-
-## Scope Enforcement
-
-Each agent persona has explicit file ownership boundaries defined in `prompts/CONTEXT.md`. An agent must:
-- Only modify files within its ownership scope
-- Delegate cross-scope changes to the appropriate agent
-- Never bypass scope boundaries "just this once"
-
-## Output Consistency
-
-Every agent must:
-- Use its defined output template for every response — no freeform answers
-- Include all mandatory sections — never skip or merge sections
-- Include validation checklists in implementation responses
 
 ## Review Requirements
 
