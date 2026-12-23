@@ -6,7 +6,7 @@
     <base href="/tfwatch/">
     <title>tfwatch - Track Terraform Dependencies Across All Your Repos</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <meta name="description" content="Scan Terraform configs, auto-detect backends, and publish module/provider versions as OpenTelemetry metrics. Visualize drift in Grafana, Datadog, or any OTEL backend.">
+    <meta name="description" content="Publish every Terraform module and provider version, and how tightly it is pinned, as OpenTelemetry metrics. Find unpinned dependencies, including inner modules, in Grafana, Datadog, or any OTLP backend.">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -23,7 +23,7 @@
                 <a href="getting-started.html" class="nav-item">Install</a>
                 <a href="docs.html" class="nav-item">Docs</a>
                 <button class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
-                <a href="https://github.com/CloudPulse-HQ/tfwatch" class="nav-item nav-cta">GitHub</a>
+                <a href="https://github.com/yashn3yx/tfwatch" class="nav-item nav-cta">GitHub</a>
             </div>
         </div>
     </nav>
@@ -40,15 +40,15 @@
                 Track Terraform Dependencies <span class="hero-gradient">Across All Your Repos</span>
             </h1>
             <p class="hero-subtitle">
-                One command scans your Terraform configs, auto-detects backends, and publishes module and provider versions as metrics. Spot version drift before it becomes a problem.
+                Run it after <code>terraform apply</code> and it publishes every module and provider version, and how tightly each is pinned, as OpenTelemetry metrics. See what was applied where, and find unpinned dependencies, inner modules included.
             </p>
             <div class="hero-actions">
                 <a href="getting-started.html" class="btn btn-primary">Get Started</a>
-                <a href="https://github.com/CloudPulse-HQ/tfwatch" class="btn btn-outline">View on GitHub</a>
+                <a href="https://github.com/yashn3yx/tfwatch" class="btn btn-outline">View on GitHub</a>
             </div>
             <div class="command-box">
-                <code>go install github.com/CloudPulse-HQ/tfwatch@latest</code>
-                <button class="copy-btn" aria-label="Copy" onclick="navigator.clipboard.writeText('go install github.com/CloudPulse-HQ/tfwatch@latest')">📋</button>
+                <code>go install github.com/CloudPulse-HQ/tfwatch/cmd/tfwatch@latest</code>
+                <button class="copy-btn" aria-label="Copy" onclick="navigator.clipboard.writeText('go install github.com/CloudPulse-HQ/tfwatch/cmd/tfwatch@latest')">📋</button>
             </div>
         </div>
         <div class="hero-architecture">
@@ -66,34 +66,34 @@
             </div>
             <div class="features-grid">
                 <div class="feature-card">
-                    <span class="feature-icon">🔍</span>
-                    <h3>Auto-Detection</h3>
-                    <p>Automatically reads your .tf files to detect Terraform Cloud or S3 backends. No manual flags needed.</p>
-                </div>
-                <div class="feature-card">
-                    <span class="feature-icon">📊</span>
-                    <h3>OpenTelemetry Native</h3>
-                    <p>Publishes metrics via OTEL gRPC. Works with any OTEL-compatible backend out of the box.</p>
-                </div>
-                <div class="feature-card">
-                    <span class="feature-icon">📈</span>
-                    <h3>Grafana Dashboards</h3>
-                    <p>Ships with two pre-built dashboards — executive overview and dependency explorer. Auto-provisioned.</p>
+                    <span class="feature-icon">🔒</span>
+                    <h3>Pin Status</h3>
+                    <p>Every dependency is classified as <code>exact</code>, <code>range</code>, <code>unpinned</code>, <code>local</code> or <code>unknown</code>, so loose pins stand out before they become a supply-chain problem.</p>
                 </div>
                 <div class="feature-card">
                     <span class="feature-icon">🏗️</span>
-                    <h3>Module Tracking</h3>
-                    <p>Tracks every Terraform module version across all repos. See which repos are behind at a glance.</p>
+                    <h3>Inner Modules Included</h3>
+                    <p>Follows nested modules and reads each calling module's own constraint, so a missing or loose pin deep in the tree is visible, not just the top level.</p>
                 </div>
                 <div class="feature-card">
                     <span class="feature-icon">🔌</span>
-                    <h3>Provider Tracking</h3>
-                    <p>Monitors provider versions (AWS, GCP, Azure, etc.) across your entire fleet.</p>
+                    <h3>Modules and Providers</h3>
+                    <p>Records every module and provider version across your fleet: which repo or workspace applied what, with the source and the declared constraint.</p>
                 </div>
                 <div class="feature-card">
-                    <span class="feature-icon">⚡</span>
-                    <h3>Zero Config</h3>
-                    <p>Just point it at a directory and run. Backend detection, terraform init, and metric publishing happen automatically.</p>
+                    <span class="feature-icon">📊</span>
+                    <h3>Any OTLP Backend</h3>
+                    <p>Publishes over OTLP gRPC or HTTP and honors the standard <code>OTEL_EXPORTER_OTLP_*</code> variables for endpoints, headers and certificates. Prometheus is the demo, not a requirement.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">🚀</span>
+                    <h3>Run After Apply</h3>
+                    <p>Run it right after <code>terraform apply</code> so the metrics describe what was just applied. Backend identity comes from your config; <code>--repo</code> is optional.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">🛡️</span>
+                    <h3>Safe by Design</h3>
+                    <p>Read-only and stateless. Credentials in module sources are redacted before publishing, and values it cannot resolve are reported as <code>unknown</code>, never guessed.</p>
                 </div>
             </div>
         </div>
@@ -110,8 +110,12 @@
                 <div class="dashboard-screenshot">
                     <img src="assets/images/dashboard.png" alt="tfwatch Dashboard" style="width: 100%; border-radius: 8px;">
                 </div>
+                <div style="padding: 24px 24px 0;">
+                    <img src="assets/images/dashboard-pin-status.jpg" alt="tfwatch dashboard showing the pin status donut and the table of dependencies that are not exactly pinned" style="width: 100%; height: auto; display: block; border-radius: 8px;">
+                </div>
                 <div class="dashboard-info">
                     <h3>Terraform Dependency Tracker</h3>
+                    <p>New: a <strong>Pin Status</strong> donut and a <strong>Not Exactly Pinned</strong> table list every range or unpinned dependency, with its constraint and repo.</p>
                     <p>Stats row with repo/dependency/provider/module counts, backend type donut chart, and three searchable tables — all dependencies, providers across repos, and modules across repos. Filter by Terraform version, backend type, org, workspace, phase, and dependency type.</p>
                 </div>
             </div>
@@ -130,7 +134,7 @@
                     <div class="step-content">
                         <h3>Install</h3>
                         <p>Install via Go or build from source.</p>
-                        <pre><code>go install github.com/CloudPulse-HQ/tfwatch@latest</code></pre>
+                        <pre><code>go install github.com/CloudPulse-HQ/tfwatch/cmd/tfwatch@latest</code></pre>
                     </div>
                 </div>
                 <div class="step">
@@ -144,9 +148,9 @@
                 <div class="step">
                     <div class="step-number">3</div>
                     <div class="step-content">
-                        <h3>Run tfwatch</h3>
-                        <p>Point it at any Terraform directory. Backend is auto-detected.</p>
-                        <pre><code>tfwatch --dir ./your-terraform-repo</code></pre>
+                        <h3>Run tfwatch after apply</h3>
+                        <p>Point it at the directory you just applied. The backend is auto-detected, so the metrics identify the workspace.</p>
+                        <pre><code>terraform apply &amp;&amp; tfwatch --dir . --phase apply</code></pre>
                     </div>
                 </div>
                 <div class="step">
@@ -177,7 +181,7 @@
         <div class="section-container">
             <div class="section-header">
                 <h2 class="section-title">Works With Your Stack</h2>
-                <p class="section-description">Send metrics to any OTEL-compatible backend</p>
+                <p class="section-description">Send metrics to any OTLP backend over gRPC or HTTP (<code>--otel-protocol</code>, or the standard <code>OTEL_EXPORTER_OTLP_*</code> variables for headers and certificates)</p>
             </div>
             <div class="providers-grid">
                 <div class="provider-card">
@@ -205,8 +209,8 @@
         <div class="hero-container">
             <h2 class="hero-title" style="font-size: 32px;">Ready to track your Terraform dependencies?</h2>
             <div class="hero-actions" style="margin-top: 24px;">
-                <a href="https://github.com/CloudPulse-HQ/tfwatch" class="btn btn-primary">View on GitHub</a>
-                <a href="https://github.com/CloudPulse-HQ/tfwatch/blob/main/CONTRIBUTING.md" class="btn btn-outline">Contribute</a>
+                <a href="https://github.com/yashn3yx/tfwatch" class="btn btn-primary">View on GitHub</a>
+                <a href="https://github.com/yashn3yx/tfwatch/blob/main/CONTRIBUTING.md" class="btn btn-outline">Contribute</a>
             </div>
         </div>
     </section>
@@ -223,15 +227,15 @@
                 </div>
                 <div>
                     <h4 class="footer-heading">Resources</h4>
-                    <a href="https://github.com/CloudPulse-HQ/tfwatch" class="footer-link">GitHub</a>
-                    <a href="https://github.com/CloudPulse-HQ/tfwatch/blob/main/DESIGN.md" class="footer-link">Architecture</a>
-                    <a href="https://github.com/CloudPulse-HQ/tfwatch/tree/main/examples" class="footer-link">Examples</a>
+                    <a href="https://github.com/yashn3yx/tfwatch" class="footer-link">GitHub</a>
+                    <a href="https://github.com/yashn3yx/tfwatch/blob/main/DESIGN.md" class="footer-link">Architecture</a>
+                    <a href="https://github.com/yashn3yx/tfwatch/tree/main/examples" class="footer-link">Examples</a>
                 </div>
                 <div>
                     <h4 class="footer-heading">Community</h4>
-                    <a href="https://github.com/CloudPulse-HQ/tfwatch/issues" class="footer-link">Issues</a>
-                    <a href="https://github.com/CloudPulse-HQ/tfwatch/blob/main/CONTRIBUTING.md" class="footer-link">Contributing</a>
-                    <a href="https://github.com/CloudPulse-HQ/tfwatch/blob/main/LICENSE" class="footer-link">License</a>
+                    <a href="https://github.com/yashn3yx/tfwatch/issues" class="footer-link">Issues</a>
+                    <a href="https://github.com/yashn3yx/tfwatch/blob/main/CONTRIBUTING.md" class="footer-link">Contributing</a>
+                    <a href="https://github.com/yashn3yx/tfwatch/blob/main/LICENSE" class="footer-link">License</a>
                 </div>
             </div>
             <div class="footer-bottom">

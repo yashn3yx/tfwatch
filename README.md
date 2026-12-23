@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://cloudpulse-hq.github.io/tfwatch/"><strong>Website</strong></a> &bull;
+  <a href="https://yashn3yx.github.io/tfwatch/"><strong>Website</strong></a> &bull;
   <a href="#quick-start"><strong>Quick Start</strong></a> &bull;
   <a href="#dashboard"><strong>Dashboard</strong></a> &bull;
   <a href="#documentation"><strong>Docs</strong></a> &bull;
