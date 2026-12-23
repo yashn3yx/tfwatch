@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="/tfwatch/">
+    <title>Roadmap - tfwatch</title>
+    <meta name="description" content="What tfwatch does today and the direction we are considering next.">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="brand-link">
+                <img src="assets/images/logo.svg" alt="tfwatch" height="36" class="brand-logo">
+            </a>
+            <button class="mobile-menu-btn" aria-label="Toggle navigation menu">
+                <span class="hamburger-icon"></span>
+            </button>
+            <div class="nav-menu">
+                <a href="features.html" class="nav-item">Features</a>
+                <a href="getting-started.html" class="nav-item">Install</a>
+                <a href="docs.html" class="nav-item">Docs</a>
+                <a href="roadmap.html" class="nav-item">Roadmap</a>
+                <button class="theme-toggle" aria-label="Toggle dark mode">🌙</button>
+                <a href="https://github.com/yashn3yx/tfwatch" class="nav-item nav-cta">GitHub</a>
+            </div>
+        </div>
+    </nav>
+
+    <section class="section">
+        <div class="section-container">
+            <div class="section-header">
+                <h2 class="section-title">Roadmap</h2>
+                <p class="section-description">What tfwatch does today and the direction we are considering. These are intentions, not promises or dates, and they change with feedback.</p>
+            </div>
+
+            <h3 style="margin: 8px 0 16px;">Shipped</h3>
+            <div class="features-grid" style="grid-template-columns: repeat(2, 1fr); gap: 24px;">
+                <div class="feature-card" style="text-align: left; padding: 28px;">
+                    <span class="status-pill status-shipped">Shipped in 0.4.0</span>
+                    <span class="feature-icon" style="font-size: 28px; display:block; margin-top: 12px;">🔒</span>
+                    <h3>Pin status</h3>
+                    <p>Every module and provider is classified <code>exact</code>, <code>range</code>, <code>unpinned</code>, <code>local</code> or <code>unknown</code>, with the declared constraint.</p>
+                </div>
+                <div class="feature-card" style="text-align: left; padding: 28px;">
+                    <span class="status-pill status-shipped">Shipped in 0.4.0</span>
+                    <span class="feature-icon" style="font-size: 28px; display:block; margin-top: 12px;">🏗️</span>
+                    <h3>Inner modules</h3>
+                    <p>Nested modules are followed and each constraint is read from the module that calls it.</p>
+                </div>
+                <div class="feature-card" style="text-align: left; padding: 28px;">
+                    <span class="status-pill status-shipped">Shipped in 0.4.0</span>
+                    <span class="feature-icon" style="font-size: 28px; display:block; margin-top: 12px;">📊</span>
+                    <h3>Any OTLP backend</h3>
+                    <p>OTLP over gRPC or HTTP, with the standard <code>OTEL_EXPORTER_OTLP_*</code> variables for endpoints, headers and certificates.</p>
+                </div>
+                <div class="feature-card" style="text-align: left; padding: 28px;">
+                    <span class="status-pill status-shipped">Shipped in 0.4.0</span>
+                    <span class="feature-icon" style="font-size: 28px; display:block; margin-top: 12px;">🛡️</span>
+                    <h3>Safer by default</h3>
+                    <p>Credentials in module sources are redacted before publishing, and unparsable or variable-driven values report <code>unknown</code> instead of a guess.</p>
+                </div>
+            </div>
+
+            <h3 style="margin: 48px 0 16px;">Planned next</h3>
+            <div class="features-grid" style="grid-template-columns: repeat(2, 1fr); gap: 24px;">
+                <div class="feature-card" style="text-align: left; padding: 28px;">
+                    <span class="status-pill status-next">Planned</span>
+                    <span class="feature-icon" style="font-size: 28px; display:block; margin-top: 12px;">🚀</span>
+                    <h3>GitHub Action</h3>
+                    <p>An official action to run tfwatch right after <code>terraform apply</code>, with inputs for endpoint, protocol, repo and phase, so there is nothing to install by hand.</p>
+                </div>
+                <div class="feature-card" style="text-align: left; padding: 28px;">
+                    <span class="status-pill status-next">Planned</span>
+                    <span class="feature-icon" style="font-size: 28px; display:block; margin-top: 12px;">🐳</span>
+                    <h3>Container image</h3>
+                    <p>A multi-arch image on GHCR for pipelines that do not have Go or want a pinned, reproducible runner.</p>
+                </div>
+                <div class="feature-card" style="text-align: left; padding: 28px;">
+                    <span class="status-pill status-next">Planned</span>
+                    <span class="feature-icon" style="font-size: 28px; display:block; margin-top: 12px;">✍️</span>
+                    <h3>Signed releases and SBOM</h3>
+                    <p>Cosign-signed binaries and images, an SBOM and build provenance, so a supply-chain tool can be verified like one.</p>
+                </div>
+                <div class="feature-card" style="text-align: left; padding: 28px;">
+                    <span class="status-pill status-next">Planned</span>
+                    <span class="feature-icon" style="font-size: 28px; display:block; margin-top: 12px;">🕒</span>
+                    <h3>History and freshness</h3>
+                    <p>A last-run timestamp and a dashboard view of what each workspace applied most recently. Keeping older versions stays opt-in, because every version change adds series. History is what answers "did we ever apply the bad version?".</p>
+                </div>
+            </div>
+
+            <h3 style="margin: 48px 0 16px;">Exploring</h3>
+            <div class="features-grid" style="grid-template-columns: repeat(2, 1fr); gap: 24px;">
+                <div class="feature-card" style="text-align: left; padding: 28px;">
+                    <span class="status-pill status-explore">Exploring</span>
+                    <span class="feature-icon" style="font-size: 28px; display:block; margin-top: 12px;">🔐</span>
+                    <h3>Lock file integrity</h3>
+                    <p>Export provider hash fingerprints and flag changes, and flag workspaces with no committed <code>.terraform.lock.hcl</code>. A version number alone does not prove what was installed; the lock file hashes do.</p>
+                </div>
+                <div class="feature-card" style="text-align: left; padding: 28px;">
+                    <span class="status-pill status-explore">Exploring</span>
+                    <span class="feature-icon" style="font-size: 28px; display:block; margin-top: 12px;">⚠️</span>
+                    <h3>Advisory lookup</h3>
+                    <p>An optional, off-by-default join against a public vulnerability database, so "which workspaces run an affected version" is one query.</p>
+                </div>
+                <div class="feature-card" style="text-align: left; padding: 28px;">
+                    <span class="status-pill status-explore">Exploring</span>
+                    <span class="feature-icon" style="font-size: 28px; display:block; margin-top: 12px;">✅</span>
+                    <h3>What was applied</h3>
+                    <p>Read plan or state output so the metrics describe what was actually applied, not only what is configured.</p>
+                </div>
+                <div class="feature-card" style="text-align: left; padding: 28px;">
+                    <span class="status-pill status-explore">Exploring</span>
+                    <span class="feature-icon" style="font-size: 28px; display:block; margin-top: 12px;">🧯</span>
+                    <h3>Fail-open mode</h3>
+                    <p>A flag so a telemetry outage never fails a deploy job, with the failure still logged.</p>
+                </div>
+                <div class="feature-card" style="text-align: left; padding: 28px;">
+                    <span class="status-pill status-explore">Exploring</span>
+                    <span class="feature-icon" style="font-size: 28px; display:block; margin-top: 12px;">📌</span>
+                    <h3>Terraform CLI pin</h3>
+                    <p>Report whether <code>required_version</code> is pinned, next to the module and provider pins.</p>
+                </div>
+            </div>
+
+            <div style="margin-top: 56px; text-align: center;">
+                <h3>Shape it</h3>
+                <p style="color: var(--color-text-secondary); margin: 12px auto 20px; max-width: 640px;">Tell us what would make tfwatch useful in your pipeline. Open an issue with the problem you are trying to solve, not only the feature you have in mind.</p>
+                <a href="https://github.com/yashn3yx/tfwatch/issues/new/choose" class="btn btn-primary">Open an issue</a>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-bottom">
+                <p>tfwatch &copy; 2025 CloudPulse-HQ &bull; MIT License</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const menuBtn = document.querySelector('.mobile-menu-btn');
+        const navMenu = document.querySelector('.nav-menu');
+        menuBtn.addEventListener('click', () => navMenu.classList.toggle('active'));
+        const themeToggle = document.querySelector('.theme-toggle');
+        const html = document.documentElement;
+        const saved = localStorage.getItem('theme') || 'light';
+        html.setAttribute('data-theme', saved);
+        themeToggle.textContent = saved === 'dark' ? '☀️' : '🌙';
+        themeToggle.addEventListener('click', () => {
+            const next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+            html.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+            themeToggle.textContent = next === 'dark' ? '☀️' : '🌙';
+        });
+    </script>
+</body>
+</html>

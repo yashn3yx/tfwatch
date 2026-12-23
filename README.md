@@ -18,6 +18,7 @@
   <a href="#quick-start"><strong>Quick Start</strong></a> &bull;
   <a href="#dashboard"><strong>Dashboard</strong></a> &bull;
   <a href="#documentation"><strong>Docs</strong></a> &bull;
+  <a href="https://yashn3yx.github.io/tfwatch/roadmap.html"><strong>Roadmap</strong></a> &bull;
   <a href="CONTRIBUTING.md"><strong>Contributing</strong></a>
 </p>
 
