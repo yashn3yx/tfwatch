@@ -23,7 +23,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/CloudPulse-HQ/tfwatch/internal/tfwatch"
+	"github.com/yashn3yx/tfwatch/internal/tfwatch"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc"
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"

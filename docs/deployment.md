@@ -83,7 +83,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install tfwatch
-        run: go install github.com/CloudPulse-HQ/tfwatch/cmd/tfwatch@latest
+        run: go install github.com/yashn3yx/tfwatch/cmd/tfwatch@latest
 
       - name: Terraform apply
         run: terraform -chdir=infra apply -auto-approve

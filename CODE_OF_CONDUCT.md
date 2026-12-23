@@ -11,7 +11,7 @@ https://www.contributor-covenant.org/version/2/1/code_of_conduct/
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the project maintainers at **conduct@cloudpulse-hq.com**.
+reported privately to the project maintainer by opening a [private report](https://github.com/yashn3yx/tfwatch/security/advisories/new) and marking it as a conduct concern.
 
 All complaints will be reviewed and investigated promptly and fairly.
 

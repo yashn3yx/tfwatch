@@ -40,7 +40,7 @@
                     <div class="step-content">
                         <h3>Install tfwatch</h3>
                         <p>Install via Go:</p>
-                        <pre><code>go install github.com/CloudPulse-HQ/tfwatch/cmd/tfwatch@latest</code></pre>
+                        <pre><code>go install github.com/yashn3yx/tfwatch/cmd/tfwatch@latest</code></pre>
                         <p style="margin-top: 16px;">Or build from source:</p>
                         <pre><code>git clone https://github.com/yashn3yx/tfwatch.git
 cd tfwatch
@@ -96,7 +96,7 @@ tfwatch --dir ./infra/prod --phase apply</code></pre>
                 <pre><code># GitHub Actions example
 - name: Track dependencies
   run: |
-    go install github.com/CloudPulse-HQ/tfwatch/cmd/tfwatch@latest
+    go install github.com/yashn3yx/tfwatch/cmd/tfwatch@latest
     tfwatch --dir ./infra --phase apply \
       --otel-endpoint ${{ secrets.OTEL_ENDPOINT }} \
       --otel-insecure=false</code></pre>
@@ -120,7 +120,7 @@ tfwatch --dir ./infra --otel-endpoint otlp.nr-data.net:4317 --otel-insecure=fals
     <footer class="footer">
         <div class="footer-container">
             <div class="footer-bottom">
-                <p>tfwatch &copy; 2025 CloudPulse-HQ &bull; MIT License</p>
+                <p>tfwatch &copy; 2025-2026 yashn3yx &bull; MIT License</p>
             </div>
         </div>
     </footer>
