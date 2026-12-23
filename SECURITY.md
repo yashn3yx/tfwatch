@@ -12,7 +12,7 @@ If you discover a security vulnerability in tfwatch, please report it responsibl
 
 **Do not open a public GitHub issue for security vulnerabilities.**
 
-Instead, please email **security@cloudpulse-hq.com** with:
+Instead, please [report it privately through GitHub](https://github.com/yashn3yx/tfwatch/security/advisories/new) (private vulnerability reporting) with:
 
 - A description of the vulnerability
 - Steps to reproduce
