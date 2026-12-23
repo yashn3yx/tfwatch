@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.4.0](https://github.com/yashn3yx/tfwatch/compare/v0.3.0...v0.4.0) (2026-12-23)
+
+
+### Features
+
+* **dashboard:** add pin status panels and shorten dev metric expiry ([f5a8ac1](https://github.com/yashn3yx/tfwatch/commit/f5a8ac1b9e92a35e6c90111c25e85b22effa1dad))
+* **otel:** support OTLP/HTTP and the standard OTEL_EXPORTER_OTLP_* variables ([a4456d3](https://github.com/yashn3yx/tfwatch/commit/a4456d344f82f319a2603141a1b95a55a0ed0e9f))
+* **parser:** add pin status, nested-module constraints and identity; harden parsing ([74e2234](https://github.com/yashn3yx/tfwatch/commit/74e223481f8604754e0952e6e5ebcc42a1ae761c))
+* pin status, nested-module constraints, parser hardening and security bumps ([0391421](https://github.com/yashn3yx/tfwatch/commit/039142146958bcc3006c243d73819e6e39a39c46))
+
+
+### Bug Fixes
+
+* **pinning:** report unknown instead of unpinned, redact credentials, fix constraint edge cases ([0e230c4](https://github.com/yashn3yx/tfwatch/commit/0e230c49912730af7032a0d46bc63f483b99dd81))
+
 ## [0.3.0](https://github.com/CloudPulse-HQ/tfwatch/compare/v0.2.0...v0.3.0) (2026-02-26)
 
 
