@@ -179,6 +179,9 @@ Open [http://localhost:3000](http://localhost:3000) — the dashboard is automat
 | [Deployment](docs/deployment.md) | Local stack setup, cloud provider endpoints, CI/CD integration |
 | [Testing](docs/testing.md) | Using example repos, generating sample data, verifying in Grafana |
 | [Metrics](docs/metrics.md) | Metric format, all labels, PromQL use cases |
+| [How it compares](docs/comparison.md) | HCP Terraform Explorer, Renovate, tflint, scanners and SBOM tools: where each fits |
+| [Security and risk tooling](docs/integrations.md) | Alerting, impact analysis and exporting the data to other tools |
+| [Background and references](docs/background.md) | Terraform docs, the HashiCorp incident sources and related standards |
 | [Architecture](DESIGN.md) | Backend detection, metric format decisions, label schema |
 | [Roadmap](https://yashn3yx.github.io/tfwatch/roadmap.html) | What's planned and what's being explored |
 | [Security](SECURITY.md) | How to report a vulnerability privately |
