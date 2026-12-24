@@ -395,3 +395,44 @@ html:not(.ready) .sheet .flow, html:not(.ready) .sheet .stamp, html:not(.ready) 
 
 .footer-text { display: flex; align-items: center; gap: 10px; }
 .footer-mark { width: 18px; height: 18px; color: var(--text-3); }
+
+/* ---------- mobile: never wider than the screen ---------- */
+html, body { max-width: 100%; overflow-x: clip; }
+.after-grid > *, .get-grid > *, .steps > *, .features-grid > *, .providers-grid > *, .step-content, .ledger > .row > * { min-width: 0; }
+.steps { grid-template-columns: minmax(0, 1fr); }
+pre { max-width: 100%; }
+@media (max-width: 1023px) {
+  .after-grid, .get-grid { grid-template-columns: minmax(0, 1fr); }
+  .sheet .stamp { display: none; } /* the crop on small screens cuts it off */
+}
+@media (max-width: 767px) {
+  /* docs sets two columns inline, so this needs !important */
+  .features-grid, .providers-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .ledger > .row { grid-template-columns: minmax(0, 1fr); }
+  .section-container table { display: block; max-width: 100%; overflow-x: auto; }
+  .section-container td, .section-container td code { overflow-wrap: anywhere; }
+}
+
+/* ---------- mobile: fit the visible screen, not the largest one ---------- */
+.js .stage { height: 100vh; height: 100svh; }
+.js .track { height: 440vh; height: 440svh; }
+@media (max-width: 767px) {
+  .js .track { height: 320vh; height: 320svh; }
+  .beat h1 { font-size: clamp(32px, 9vw, 40px); }
+  .beat h2 { font-size: clamp(28px, 8vw, 36px); }
+  .beat .sub { font-size: 15px; margin-top: 12px; }
+  .beat .command-box { margin-top: 16px; padding: 9px 12px; flex-wrap: wrap; gap: 6px 12px; }
+  .beat .command-box code { font-size: 11px; letter-spacing: -0.01em; overflow-wrap: break-word; word-break: normal; }
+  .scroll-cue { display: none; }
+  .js .beat { bottom: 28px; }
+}
+
+/* very short screens (small phones with the browser toolbar showing) */
+@media (max-width: 1023px) and (max-height: 620px) {
+  .js .sheet { height: 34%; }
+  .beat h1 { font-size: 30px; }
+  .beat h2 { font-size: 28px; }
+  .beat .sub { font-size: 14px; margin-top: 10px; }
+  .beat .command-box { margin-top: 12px; padding: 8px 10px; }
+  .js .beat { bottom: 20px; }
+}
