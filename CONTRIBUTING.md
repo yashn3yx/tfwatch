@@ -59,9 +59,23 @@ View metrics at [http://localhost:3000](http://localhost:3000) (Grafana) or [htt
 - Keep changes focused — one feature or fix per PR
 - Add tests for new functionality
 
-## AI-assisted development
+## Using AI coding tools
 
-AI tools are welcome. Point them at `prompts/CONTEXT.md` (architecture and conventions) and `prompts/GUARDRAILS.md` (hard boundaries such as the stable metric name and labels). AI-generated code must pass the same gates as any other: `make lint`, `make test` (80%+ coverage) and `make build`.
+AI tools are welcome here, and so are contributors who use them well. The rule is simple: **you are the author of what you submit.** The tool is not.
+
+Before you open a pull request:
+
+1. **Read every line** and be able to explain it. If you can't, don't submit it.
+2. **Run it.** Run `make ci` and the command your change affects, and paste the real output in the PR. Output a tool described to you does not count.
+3. **Verify what it invented.** AI tools confidently reference packages, functions, flags and options that do not exist (and attackers register those names). Check every new import, dependency, CLI flag and API against its real documentation. New dependencies need maintainer approval in an issue first.
+4. **Keep it small and on topic.** One concern per PR. No drive-by reformatting, renames or "improvements" you were not asked for.
+5. **Never weaken a test to get green.** Fix the code, or explain in the PR why the test was wrong.
+6. **Start from an issue** for anything beyond a small fix, so we agree on the approach before you write code.
+7. **Tick the "AI assistance" box in the PR template** and say what you verified.
+
+Point your tool at [`prompts/CONTEXT.md`](prompts/CONTEXT.md) (architecture and conventions) and [`prompts/GUARDRAILS.md`](prompts/GUARDRAILS.md) (hard boundaries: the stable metric and label names, no state access, no new dependencies, no secrets).
+
+Pull requests that look like unreviewed tool output (large unrelated diffs, invented APIs, no tests, no linked issue, no real run output) may be closed without a detailed review. That is not personal; maintainer time is the scarce resource.
 
 ## Reporting issues
 

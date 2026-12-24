@@ -1,35 +1,52 @@
-name: Feature Request
-description: Suggest a new feature for tfwatch
+name: Feature request
+description: Suggest something tfwatch should do
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
-      value: Thanks for suggesting a feature! Please describe what you'd like.
+      value: |
+        Thanks for the idea. Start with the problem you are trying to solve; the best solution is often not the first one that comes to mind. For open-ended ideas, [Discussions](https://github.com/yashn3yx/tfwatch/discussions) is a better first stop.
 
   - type: textarea
     id: problem
     attributes:
-      label: Problem
-      description: What problem does this feature solve?
+      label: What are you trying to do?
+      description: The situation and what is hard or impossible today.
     validations:
       required: true
 
   - type: textarea
     id: solution
     attributes:
-      label: Proposed solution
-      description: How do you think this should work?
+      label: What would you like tfwatch to do?
     validations:
       required: true
 
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives considered
-      description: Any other approaches you've thought about?
+      label: What do you do today, and what else have you considered?
 
-  - type: textarea
-    id: context
+  - type: dropdown
+    id: contract
     attributes:
-      label: Additional context
-      description: Any other information (screenshots, links, examples).
+      label: Would this change the published metric or the CLI?
+      description: The metric name, its labels and the CLI flag names are a stable interface. Changing them needs maintainer approval and is rarely done.
+      options:
+        - "No, it only changes internals or docs"
+        - "It adds a new label or a new flag"
+        - "It renames or removes a label or a flag"
+        - "I'm not sure"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to work on it?
+      options:
+        - "Yes, I can open a pull request"
+        - "Yes, with some guidance"
+        - "No, I'm requesting it"
+    validations:
+      required: true

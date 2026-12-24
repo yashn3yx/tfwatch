@@ -34,6 +34,10 @@
   </picture>
 </p>
 
+<p align="center">
+  <img src="website/assets/images/demo.gif" alt="Terminal recording: tfwatch --list on a sample Terraform project, with the two unpinned modules highlighted" width="900">
+</p>
+
 ---
 
 A single-binary, zero-config tool that records every Terraform module and provider version, and how tightly each is pinned, as OpenTelemetry metrics. Run it right after `terraform apply` and ship the result to any OTLP backend.
@@ -181,7 +185,7 @@ Open [http://localhost:3000](http://localhost:3000) — the dashboard is automat
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, testing, and PR guidelines.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, testing, PR guidelines and the rules for contributions made with AI tools. Questions and ideas are welcome in [Discussions](https://github.com/yashn3yx/tfwatch/discussions).
 
 ## License
 

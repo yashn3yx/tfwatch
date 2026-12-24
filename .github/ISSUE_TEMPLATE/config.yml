@@ -1,5 +1,11 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
+  - name: Question or idea (Discussions)
+    url: https://github.com/yashn3yx/tfwatch/discussions
+    about: Ask how to use tfwatch, share a setup, or float an idea before opening an issue
+  - name: Report a security vulnerability (private)
+    url: https://github.com/yashn3yx/tfwatch/security/advisories/new
+    about: Please do not open a public issue for security problems
   - name: Documentation
     url: https://github.com/yashn3yx/tfwatch/blob/main/README.md
-    about: Check the README for usage and configuration details
+    about: Usage, flags, metric labels and deployment guides
