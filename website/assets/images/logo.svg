@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" width="360" height="80" role="img" aria-label="tfwatch">
   <g transform="translate(6 10) scale(1.25)">
-  <g fill="none" stroke="#14181d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="5" y="5" width="38" height="38" rx="5"/>
+  <g fill="none" stroke="#0f1722" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="5" y="5" width="38" height="38" rx="3"/>
     <path d="M5 15h4M5 24h4M5 33h4" opacity=".5"/>
     <path d="M24 17v6M24 23H15v5M24 23h9v5"/>
     <circle cx="24" cy="13" r="4"/>
     <circle cx="15" cy="32" r="4"/>
-    <circle cx="33" cy="32" r="4" stroke="#b45f06" stroke-dasharray="2.4 2.4"/>
+    <circle cx="33" cy="32" r="4" stroke="#a05200" stroke-dasharray="2.4 2.4"/>
   </g>
   </g>
-  <text x="86" y="53" font-family="'Inter Tight','Helvetica Neue',Arial,sans-serif" font-size="42" font-weight="300" letter-spacing="1.5" fill="#14181d">tf<tspan fill="#4b5663">watch</tspan></text>
+  <text x="86" y="53" font-family="'Inter Tight','Helvetica Neue',Arial,sans-serif" font-size="42" font-weight="400" letter-spacing="1" fill="#0f1722">tf<tspan fill="#3f5163">watch</tspan></text>
 </svg>

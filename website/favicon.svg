@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="32" height="32">
   <style>
-    .s { fill: none; stroke: #14181d; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-    .r { stroke: #b45f06; stroke-dasharray: 2.4 2.4; }
-    .bg { fill: #f4f1ea; }
-    @media (prefers-color-scheme: dark) { .s { stroke: #e8ebee; } .r { stroke: #e0a458; } .bg { fill: #0c0f13; } }
+    .s { fill: none; stroke: #0f1722; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .n { fill: #a05200; }
+    .bg { fill: #eef1f3; }
+    @media (prefers-color-scheme: dark) { .s { stroke: #f1f4f7; } .n { fill: #e0a458; } .bg { fill: #0a1322; } }
   </style>
-  <rect class="bg" width="48" height="48" rx="9"/>
-  <rect class="s" x="7" y="7" width="34" height="34" rx="5"/>
-  <path class="s" d="M24 18v5M24 23H16.5v4M24 23h7.5v4"/>
-  <circle class="s" cx="24" cy="14.5" r="3.4"/>
-  <circle class="s" cx="16.5" cy="30.5" r="3.4"/>
-  <circle class="s r" cx="31.5" cy="30.5" r="3.4"/>
+  <rect class="bg" width="48" height="48" rx="6"/>
+  <rect class="s" x="7" y="7" width="34" height="34" rx="3"/>
+  <path class="s" d="M24 19v4M24 23H16v4M24 23h8v4"/>
+  <circle class="s" cx="24" cy="15" r="3.6"/>
+  <circle class="s" cx="16" cy="31" r="3.6"/>
+  <circle class="n" cx="32" cy="31" r="4.4"/>
 </svg>

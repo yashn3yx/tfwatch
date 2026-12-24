@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>tfwatch — know what you depend on</title>
     <meta name="description" content="Find unpinned and loose Terraform modules and providers across every repo and workspace. tfwatch publishes each version and its pin status as OpenTelemetry metrics to any OTLP backend, inner modules included.">
-    <meta name="theme-color" content="#0c0f13">
+    <meta name="theme-color" content="#0a1322">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="style.css">
     <script>(function(){var d=document.documentElement,t=null;try{var q=new URLSearchParams(location.search).get('theme');t=(q==='light'||q==='dark')?q:localStorage.getItem('tfwatch-theme')}catch(e){}if(!t)t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.setAttribute('data-theme',t);if(!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('anim','js')}})();</script>
@@ -15,7 +15,7 @@
     <nav class="navbar">
         <div class="nav-container">
             <a href="index.html" class="brand-link intro" style="animation-delay:0ms" aria-label="tfwatch home">
-                <svg class="brand-mark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="m-sheet" pathLength="1" x="5" y="5" width="38" height="38" rx="5"/><path class="m-tick" d="M5 15h4M5 24h4M5 33h4" opacity=".5"/><path class="m-edges" pathLength="1" d="M24 17v6M24 23H15v5M24 23h9v5"/><circle class="m-node" cx="24" cy="13" r="4"/><circle class="m-node" cx="15" cy="32" r="4"/><circle class="m-risk" cx="33" cy="32" r="4"/></svg><span class="brand-word">tf<b>watch</b></span><span class="brand-tag">/ dependency inventory</span>
+                <svg class="brand-mark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="m-sheet" pathLength="1" x="5" y="5" width="38" height="38" rx="5"/><path class="m-tick" d="M5 15h4M5 24h4M5 33h4" opacity=".5"/><path class="m-edges" pathLength="1" d="M24 17v6M24 23H15v5M24 23h9v5"/><circle class="m-node" cx="24" cy="13" r="4"/><circle class="m-node" cx="15" cy="32" r="4"/><circle class="m-risk" cx="33" cy="32" r="4"/></svg><span class="brand-word">tf<b>watch</b></span>
             </a>
             <button class="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false"><span class="hamburger-icon"></span></button>
             <div class="nav-menu">
@@ -27,7 +27,7 @@
                     <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
                     <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
                 </button>
-                <a href="getting-started.html" class="nav-cta liquid-glass intro" style="animation-delay:300ms">Get started <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+                <a href="getting-started.html" class="nav-cta intro" style="animation-delay:300ms">Get started</a>
             </div>
         </div>
     </nav>
@@ -45,54 +45,59 @@
     <section class="track" aria-label="What tfwatch does">
       <div class="stage">
         <svg class="sheet" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A drafting sheet showing a Terraform workspace with nested modules and providers, each tagged with its pin status, flowing through OTLP to any observability backend.">
+          <defs><pattern id="sheet-grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke-width="1" style="stroke:var(--steel);stroke-opacity:.14"/></pattern></defs>
+          <rect class="frame-grid" x="20" y="96" width="760" height="668"/>
           <rect class="ln" x="20" y="96" width="760" height="668" data-a="0" data-b="0.07"/>
           <rect class="ln hair" x="470" y="716" width="310" height="48" data-a="0.02" data-b="0.09"/>
-          <text class="tag" x="484" y="736" text-anchor="start" data-a="0.05" data-b="0.11">TFWATCH / DEPENDENCY SHEET</text>
-          <text class="tag" x="484" y="754" text-anchor="start" data-a="0.06" data-b="0.12">SCALE 1:1   REV. A   SHEET 01</text>
+          <text class="tag" x="484" y="736" text-anchor="start" data-a="0.05" data-b="0.11">tfwatch / dependency sheet</text>
+          <text class="tag" x="484" y="754" text-anchor="start" data-a="0.06" data-b="0.12">scale 1:1  rev. A  sheet 01</text>
           <g class="tree" data-fa="0.56" data-fb="0.62" data-fo="0.07">
           <rect class="box" x="280" y="130" width="240" height="40" rx="3" data-a="0.08" data-b="0.14"/>
           <text class="" x="400" y="155" text-anchor="middle" data-a="0.11" data-b="0.16">workspace · prod_network</text>
           <path class="ln" d="M400 170 V200 H150 V230" data-a="0.12" data-b="0.22"/>
           <rect class="box" x="60" y="230" width="180" height="54" rx="3" data-a="0.16" data-b="0.24"/>
           <text class="" x="150" y="250" text-anchor="middle" data-a="0.2" data-b="0.26">vpc</text>
-          <text class="tag" x="150" y="274" text-anchor="middle" data-a="0.36" data-b="0.44">EXACT · 5.1.2</text>
+          <text class="tag" x="150" y="274" text-anchor="middle" data-a="0.36" data-b="0.44">exact 5.1.2</text>
           <path class="ln" d="M400 170 V200 H400 V230" data-a="0.145" data-b="0.245"/>
           <rect class="box" x="310" y="230" width="180" height="54" rx="3" data-a="0.185" data-b="0.265"/>
+          <rect class="ln inner" x="314" y="234" width="172" height="46" rx="2" data-a="0.205" data-b="0.285"/>
           <text class="" x="400" y="250" text-anchor="middle" data-a="0.225" data-b="0.285">eks</text>
-          <text class="tag" x="400" y="274" text-anchor="middle" data-a="0.4" data-b="0.48">RANGE · &gt;= 20.0</text>
+          <text class="tag" x="400" y="274" text-anchor="middle" data-a="0.4" data-b="0.48">range &gt;= 20.0</text>
           <path class="ln" d="M400 170 V200 H650 V230" data-a="0.17" data-b="0.27"/>
-          <rect class="box" x="560" y="230" width="180" height="54" rx="3" data-a="0.21" data-b="0.29"/>
+          <rect class="box unpinned" x="560" y="230" width="180" height="54" rx="3" data-dash="0.024 0.018" data-a="0.21" data-b="0.29"/>
           <text class="" x="650" y="250" text-anchor="middle" data-a="0.25" data-b="0.31">app</text>
-          <text class="tag lbl-risk" x="650" y="274" text-anchor="middle" data-a="0.44" data-b="0.52">UNPINNED · no ref</text>
-          <rect class="ln dash risk" x="552" y="224" width="196" height="66" rx="5" data-a="0.47" data-b="0.54"/>
+          <text class="tag lbl-risk" x="650" y="274" text-anchor="middle" data-a="0.44" data-b="0.52">unpinned, no ref</text>
           <path class="ln" d="M150 284 V325 H95 V366" data-a="0.2" data-b="0.3"/>
-          <rect class="box" x="25" y="366" width="140" height="50" rx="3" data-a="0.24" data-b="0.32"/>
+          <rect class="box local" x="25" y="366" width="140" height="50" rx="3" data-a="0.24" data-b="0.32"/>
           <text class="" x="95" y="386" text-anchor="middle" data-a="0.28" data-b="0.34">subnets</text>
-          <text class="tag" x="95" y="406" text-anchor="middle" data-a="0.38" data-b="0.46">LOCAL</text>
+          <text class="tag" x="95" y="406" text-anchor="middle" data-a="0.38" data-b="0.46">local</text>
           <path class="ln" d="M150 284 V325 H240 V366" data-a="0.22" data-b="0.32"/>
           <rect class="box" x="170" y="366" width="140" height="50" rx="3" data-a="0.26" data-b="0.34"/>
+          <rect class="ln inner" x="174" y="370" width="132" height="42" rx="2" data-a="0.28" data-b="0.36"/>
           <text class="" x="240" y="386" text-anchor="middle" data-a="0.3" data-b="0.36">nat</text>
-          <text class="tag" x="240" y="406" text-anchor="middle" data-a="0.415" data-b="0.495">RANGE · ~&gt; 5.0</text>
+          <text class="tag" x="240" y="406" text-anchor="middle" data-a="0.415" data-b="0.495">range ~&gt; 5.0</text>
           <path class="ln" d="M400 284 V325 H400 V366" data-a="0.24" data-b="0.34"/>
           <rect class="box" x="330" y="366" width="140" height="50" rx="3" data-a="0.28" data-b="0.36"/>
           <text class="" x="400" y="386" text-anchor="middle" data-a="0.32" data-b="0.38">node_group</text>
-          <text class="tag" x="400" y="406" text-anchor="middle" data-a="0.45" data-b="0.53">EXACT</text>
+          <text class="tag" x="400" y="406" text-anchor="middle" data-a="0.45" data-b="0.53">exact</text>
           <path class="ln" d="M650 284 V325 H650 V366" data-a="0.26" data-b="0.36"/>
-          <rect class="box" x="580" y="366" width="140" height="50" rx="3" data-a="0.3" data-b="0.38"/>
+          <rect class="box" x="580" y="366" width="140" height="50" rx="3" data-dash="0.004 0.014" data-a="0.3" data-b="0.38"/>
           <text class="" x="650" y="386" text-anchor="middle" data-a="0.34" data-b="0.4">lambda</text>
-          <text class="tag" x="650" y="406" text-anchor="middle" data-a="0.485" data-b="0.565">UNKNOWN</text>
+          <text class="tag" x="650" y="406" text-anchor="middle" data-a="0.485" data-b="0.565">unknown</text>
           <path class="ln hair" d="M240 416 V458 H240 V500" data-a="0.26" data-b="0.36"/>
           <rect class="box" x="155" y="500" width="170" height="50" rx="3" data-a="0.3" data-b="0.38"/>
+          <rect class="ln inner" x="159" y="504" width="162" height="42" rx="2" data-a="0.32" data-b="0.4"/>
           <text class="" x="240" y="520" text-anchor="middle" data-a="0.34" data-b="0.4">aws</text>
-          <text class="tag" x="240" y="540" text-anchor="middle" data-a="0.42" data-b="0.5">RANGE · &gt;= 4.0</text>
+          <text class="tag" x="240" y="540" text-anchor="middle" data-a="0.42" data-b="0.5">range &gt;= 4.0</text>
           <path class="ln hair" d="M400 416 V458 H560 V500" data-a="0.285" data-b="0.385"/>
           <rect class="box" x="475" y="500" width="170" height="50" rx="3" data-a="0.325" data-b="0.405"/>
           <text class="" x="560" y="520" text-anchor="middle" data-a="0.365" data-b="0.425">kubernetes</text>
-          <text class="tag" x="560" y="540" text-anchor="middle" data-a="0.455" data-b="0.535">EXACT · 2.35.1</text>
-          <text class="tag" x="240" y="488" text-anchor="middle" data-a="0.3" data-b="0.36">PROVIDER</text>
-          <text class="tag" x="560" y="488" text-anchor="middle" data-a="0.32" data-b="0.38">PROVIDER</text>
+          <text class="tag" x="560" y="540" text-anchor="middle" data-a="0.455" data-b="0.535">exact 2.35.1</text>
+          <text class="tag" x="240" y="488" text-anchor="middle" data-a="0.3" data-b="0.36">provider</text>
+          <text class="tag" x="560" y="488" text-anchor="middle" data-a="0.32" data-b="0.38">provider</text>
           </g>
-          <text class="tag" x="40" y="748" text-anchor="start" data-a="0.36" data-b="0.5">STATES · EXACT · RANGE · UNPINNED · LOCAL · UNKNOWN</text>
+          <text class="tag" x="40" y="734" text-anchor="start" data-a="0.36" data-b="0.5">outline = pin state:  solid exact, double range,</text>
+          <text class="tag" x="40" y="752" text-anchor="start" data-a="0.38" data-b="0.52">dashed amber unpinned, thin local, dotted unknown</text>
           <g class="flow">
           <rect class="box" x="40" y="340" width="150" height="50" rx="3" data-a="0.58" data-b="0.63"/>
           <text class="" x="115" y="370" text-anchor="middle" data-a="0.6" data-b="0.65">tfwatch</text>
@@ -123,83 +128,50 @@
           </g>
           <g class="stamp" transform="rotate(-6 260 640)">
           <rect class="ln" x="90" y="612" width="340" height="56" rx="4" data-a="0.86" data-b="0.94"/>
-          <text class="stamp-t" x="260" y="646" text-anchor="middle" data-a="0.9" data-b="0.97">PUBLISHED AFTER APPLY</text>
+          <text class="stamp-t" x="260" y="646" text-anchor="middle" data-a="0.9" data-b="0.97">published after apply</text>
           </g>
         </svg>
         <div class="scrim"></div>
 
         <div class="beats">
-          <section class="beat" data-from="0" data-to="0.09" data-name="Sheet">
+          <section class="beat" data-from="0" data-to="0.09" data-name="Overview">
             <div class="beat-inner">
-              <div class="meta mono intro" style="animation-delay:300ms"><span>Platform · DevOps · Security</span><span>OTLP native</span><span>Files, not state</span></div>
-              <div class="rule intro" style="animation-delay:380ms"></div>
-              <p class="kicker mono intro" style="animation-delay:380ms">supply-chain visibility for terraform</p>
-              <h1 class="intro" style="animation-delay:450ms">Know what you <span class="em">depend on.</span></h1>
-              <p class="sub intro" style="animation-delay:560ms">Every module and provider version, and how tightly each is pinned, across every repo and workspace. Find the loose and unpinned ones before they find you.</p>
-              <div class="command-box intro" style="animation-delay:620ms"><code>go install github.com/yashn3yx/tfwatch/cmd/tfwatch@latest</code><button type="button" class="copy-btn" data-copy="go install github.com/yashn3yx/tfwatch/cmd/tfwatch@latest">Copy</button></div>
-              <p class="scroll-cue mono intro" style="animation-delay:680ms">Scroll to trace
+              <h1 class="intro" style="animation-delay:200ms">Know what you depend on.</h1>
+              <p class="sub intro" style="animation-delay:340ms">Every Terraform module and provider version across your repos, and how tightly each is pinned. Platform and security teams use it to find supply-chain risk before it finds them.</p>
+              <div class="command-box intro" style="animation-delay:480ms"><code>go install github.com/yashn3yx/tfwatch/cmd/tfwatch@latest</code><button type="button" class="copy-btn" data-copy="go install github.com/yashn3yx/tfwatch/cmd/tfwatch@latest">Copy</button></div>
+              <p class="scroll-cue mono intro" style="animation-delay:600ms">Scroll to trace
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6l5 5 5-5M7 13l5 5 5-5"/></svg></p>
             </div>
           </section>
 
           <section class="beat" data-from="0.1" data-to="0.31" data-name="Inventory">
             <div class="beat-inner">
-              <p class="kicker mono">01 · The inventory</p>
-              <div class="rule"></div>
-              <h2>Every dependency, <span class="em">found.</span></h2>
+              <h2>Every dependency, found.</h2>
               <p class="sub">Reads the lock file, the module manifest and your <code>.tf</code> files. Nested modules included, down to the one nobody remembers writing.</p>
-              <div class="spec">
-                <div><span class="k">Sources</span><span class="v">registry · git · local</span></div>
-                <div><span class="k">Depth</span><span class="v">nested</span></div>
-                <div><span class="k">Reads</span><span class="v">lock + .tf</span></div>
-              </div>
             </div>
           </section>
 
           <section class="beat" data-from="0.32" data-to="0.55" data-name="Pin status">
             <div class="beat-inner">
-              <p class="kicker mono">02 · The pin</p>
-              <div class="rule"></div>
-              <h2>How tightly is it <span class="em">pinned?</span></h2>
-              <p class="sub">Exact, range, unpinned, local, or unknown. If a value can't be resolved, tfwatch says so instead of guessing.</p>
-              <div class="spec">
-                <div><span class="k">States</span><span class="v">5</span></div>
-                <div><span class="k">Constraint</span><span class="v">as declared</span></div>
-                <div><span class="k">Unresolved</span><span class="v">unknown</span></div>
-              </div>
+              <h2>Which ones are <span class="em">unpinned?</span></h2>
+              <p class="sub">Each dependency is exact, range, unpinned, local or unknown, shown here by its outline. If a value can't be resolved, tfwatch says so instead of guessing.</p>
             </div>
           </section>
 
           <section class="beat" data-from="0.56" data-to="0.79" data-name="Backends">
             <div class="beat-inner">
-              <p class="kicker mono">03 · The ship</p>
-              <div class="rule"></div>
-              <h2>Any OTLP <span class="em">backend.</span></h2>
+              <h2>Any OTLP backend.</h2>
               <p class="sub">gRPC or HTTP, with the standard <code>OTEL_EXPORTER_OTLP_*</code> variables for endpoints, headers and certificates. Prometheus is the demo, not the requirement.</p>
-              <div class="spec">
-                <div><span class="k">Protocol</span><span class="v">gRPC · HTTP</span></div>
-                <div><span class="k">Auth</span><span class="v">standard env</span></div>
-                <div><span class="k">Input</span><span class="v">files, not state</span></div>
-              </div>
             </div>
           </section>
 
           <section class="beat" data-from="0.8" data-to="1.01" data-name="Release">
             <div class="beat-inner">
-              <p class="kicker mono">04 · The release</p>
-              <div class="rule"></div>
-              <h2>Run it after <span class="em">apply.</span></h2>
+              <h2>Run it after apply.</h2>
               <p class="sub">One static binary and one line in your pipeline. After each apply, tfwatch publishes that run's dependencies to your backend.</p>
-              <div class="spec">
-                <div><span class="k">Install</span><span class="v">go install · binary</span></div>
-                <div><span class="k">License</span><span class="v">MIT</span></div>
-                <div><span class="k">Platforms</span><span class="v">macOS · Linux</span></div>
-              </div>
               <div class="cta-row">
-                <a href="getting-started.html" class="btn btn-primary" tabindex="-1">Get started
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-                <a href="docs.html" class="btn liquid-glass" tabindex="-1">Read the docs
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg></a>
+                <a href="getting-started.html" class="btn btn-primary" tabindex="-1">Get started</a>
+                <a href="docs.html" class="btn btn-outline" tabindex="-1">Read the docs</a>
               </div>
             </div>
           </section>
@@ -219,11 +191,10 @@
 
     <section class="after" id="what-you-get">
       <div class="after-inner">
-        <span class="kicker mono" style="color:var(--steel);display:block;margin-bottom:14px">What you get</span>
-        <h2>One metric. <span class="dim">Every label you need.</span></h2>
+        <h2>One metric. Every label you need.</h2>
         <p class="lead">Each module and provider becomes one series of <code>terraform_dependency_version</code>, with its version, constraint and pin status as labels. Query it in any backend.</p>
         <div class="get-grid">
-          <div><p class="mono get-k">tfwatch output</p><pre><code>tfwatch 0.4.1 — Terraform Dependency Tracker
+          <div><p class="get-k mono">tfwatch output</p><pre><code>tfwatch 0.4.1 — Terraform Dependency Tracker
 
 Backend Type:      s3
 S3 Bucket:         acme-terraform-state
@@ -238,7 +209,7 @@ Found 2 provider(s)
   module: iam v6.12.0  [unpinned ]
   provider: aws v5.82.2  [range >= 5.0]
   provider: kubernetes v2.35.1  [exact 2.35.1]</code></pre></div>
-          <div><p class="mono get-k">The series</p><pre><code>terraform_dependency_version{
+          <div><p class="get-k mono">The series</p><pre><code>terraform_dependency_version{
   backend_type="s3",
   backend_workspace="prod_vpc_terraform_tfstate",
   phase="apply",
@@ -248,7 +219,7 @@ Found 2 provider(s)
   dependency_version="20.5.0",
   dependency_constraint="&gt;= 20.0",
   pin_status="range"
-} 1</code></pre><p class="mono get-k" style="margin-top:18px">Find loose pins</p><pre><code>terraform_dependency_version{pin_status=~"range|unpinned"}</code></pre></div>
+} 1</code></pre><p class="get-k mono" style="margin-top:18px">Find loose pins</p><pre><code>terraform_dependency_version{pin_status=~"range|unpinned"}</code></pre></div>
         </div>
       </div>
     </section>
@@ -257,8 +228,7 @@ Found 2 provider(s)
       <div class="after-inner">
         <div class="after-grid">
           <div>
-            <span class="kicker mono">In your pipeline</span>
-            <h2>One line after <span class="dim">apply.</span></h2>
+            <h2>One line after apply.</h2>
             <p class="lead">tfwatch reads the files Terraform leaves on disk and ships what it finds to your backend. It doesn't read state, and it never changes your infrastructure.</p>
             <pre style="margin-top:24px"><code>go install github.com/yashn3yx/tfwatch/cmd/tfwatch@latest
 
@@ -271,15 +241,8 @@ tfwatch --dir . --phase apply</code></pre>
           </div>
           <figure class="shot">
             <img src="assets/images/dashboard-pin-status.jpg" alt="Grafana dashboard showing the pin status donut and the table of dependencies that are not exactly pinned" loading="lazy">
-            <figcaption class="mono">Grafana dashboard · ships with tfwatch</figcaption>
+            <figcaption>The Grafana dashboard that ships with tfwatch</figcaption>
           </figure>
-        </div>
-
-        <div class="cards">
-          <a href="features.html"><span class="k mono">Features</span><span class="t">What it records</span><span class="d">Modules, providers, constraints and pin status.</span></a>
-          <a href="getting-started.html"><span class="k mono">Install</span><span class="t">Up in minutes</span><span class="d">Binary, go install, or build from source.</span></a>
-          <a href="docs.html"><span class="k mono">Docs</span><span class="t">Flags and labels</span><span class="d">CLI reference, metric schema, example queries.</span></a>
-          <a href="roadmap.html"><span class="k mono">Roadmap</span><span class="t">Where it's going</span><span class="d">Action, image, signed releases, history.</span></a>
         </div>
       </div>
     </section>
@@ -288,7 +251,7 @@ tfwatch --dir . --phase apply</code></pre>
     <footer class="footer">
         <div class="rule"></div>
         <div class="footer-container">
-            <p class="footer-text mono" style="letter-spacing:.2em">tfwatch — terraform dependency inventory · MIT</p>
+            <p class="footer-text">tfwatch is open source under the MIT license.</p>
             <div class="footer-links">
                 <a href="features.html">Features</a><a href="getting-started.html">Install</a><a href="docs.html">Docs</a><a href="roadmap.html">Roadmap</a>
                 <a href="https://github.com/yashn3yx/tfwatch">GitHub</a>

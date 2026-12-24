@@ -8,7 +8,7 @@
   var KEY = 'tfwatch-theme';
 
   // ?still shows the settled state (no reveal animation), for previews and screenshots
-  if (new URLSearchParams(location.search).has('still')) root.classList.remove('anim');
+  if (new URLSearchParams(location.search).has('still')) { root.classList.remove('anim'); root.classList.add('still'); }
 
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
   function ease(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
@@ -21,7 +21,7 @@
   function setTheme(t, persist) {
     root.setAttribute('data-theme', t);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', t === 'light' ? '#f4f1ea' : '#0c0f13');
+    if (meta) meta.setAttribute('content', t === 'light' ? '#eef1f3' : '#0a1322');
     syncToggle();
     if (persist) { try { localStorage.setItem(KEY, t); } catch (e) { /* private mode */ } }
   }
@@ -150,7 +150,16 @@
       var dim = 1;
       if (d.fa !== undefined) dim = 1 - (1 - +d.fo) * ease((p - +d.fa) / (+d.fb - +d.fa));
       if (el._draw) {
-        el.style.strokeDashoffset = String(1 - t);
+        // while drawing, a stroke is one dash the length of the shape; boxes with a pin-state
+        // pattern (dashed, dotted) switch to that pattern once fully drawn
+        if (el.dataset.dash) {
+          var done = t >= 1;
+          el.style.strokeDasharray = done ? el.dataset.dash : '1';
+          el.style.strokeDashoffset = done ? '0' : String(1 - t);
+          el.style.strokeLinecap = (done && el.dataset.dash.indexOf('0.004') === 0) ? 'round' : '';
+        } else {
+          el.style.strokeDashoffset = String(1 - t);
+        }
         if (el.classList.contains('box')) el.style.fillOpacity = String(t);
         el.style.opacity = String(dim);
       } else {
