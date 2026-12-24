@@ -4,7 +4,7 @@ Context for why dependency visibility matters for Terraform, with primary source
 
 ## Terraform's own documentation
 
-- [Dependency lock file](https://developer.hashicorp.com/terraform/language/files/dependency-lock). It records the provider versions and checksums Terraform selected. It currently tracks only providers: HashiCorp's docs say Terraform does not remember version selections for remote modules, so an unconstrained or loosely constrained module can resolve to a newer version on the next `init`. This is why tfwatch reports a pin status for modules separately from providers.
+- [Dependency lock file](https://developer.hashicorp.com/terraform/language/files/dependency-lock). It records the provider versions and checksums Terraform selected. It currently tracks only providers: HashiCorp's docs say Terraform does not remember version selections for remote modules, so an unconstrained or loosely constrained module can resolve to a newer version on the next `init`. The lock file belongs to the configuration as a whole, so providers required by child modules are recorded in the same file; it is the modules themselves that are not. This is why tfwatch reports a pin status for modules separately from providers.
 - [`terraform init`](https://developer.hashicorp.com/terraform/cli/commands/init) (see the section on setting a dependency lockfile mode, which controls whether `init` may change the lock file).
 - [Module blocks and version constraints](https://developer.hashicorp.com/terraform/language/block/module).
 - [Provider requirements](https://developer.hashicorp.com/terraform/language/providers/requirements).
