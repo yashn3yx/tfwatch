@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.4.1](https://github.com/yashn3yx/tfwatch/compare/v0.4.0...v0.4.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **cli:** report the module version for go install builds ([6cca044](https://github.com/yashn3yx/tfwatch/commit/6cca044d7131c7f66bb18fbf543f84fdfe1df4dc))
+* **cli:** report the module version for go install builds ([6eb410d](https://github.com/yashn3yx/tfwatch/commit/6eb410dda73cbb6516fd40e41f01e4a818c09b91))
+
 ## [0.4.0](https://github.com/yashn3yx/tfwatch/compare/v0.3.0...v0.4.0) (2026-12-23)
 
 
