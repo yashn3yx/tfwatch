@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -342,5 +343,28 @@ func TestHTTPExporterSendsMetricsAndEnvHeaders(t *testing.T) {
 	}
 	if p, _ := gotPath.Load().(string); p != "/v1/metrics" {
 		t.Errorf("request path = %q, want /v1/metrics", p)
+	}
+}
+
+func TestResolveVersion(t *testing.T) {
+	tests := []struct {
+		name string
+		ldfl string
+		bi   *debug.BuildInfo
+		ok   bool
+		want string
+	}{
+		{"ldflags wins", "0.4.0", &debug.BuildInfo{Main: debug.Module{Version: "v9.9.9"}}, true, "0.4.0"},
+		{"go install uses module version", "dev", &debug.BuildInfo{Main: debug.Module{Version: "v0.4.0"}}, true, "0.4.0"},
+		{"local build is devel", "dev", &debug.BuildInfo{Main: debug.Module{Version: "(devel)"}}, true, "dev"},
+		{"no build info", "dev", nil, false, "dev"},
+		{"empty ldflags falls back", "", &debug.BuildInfo{Main: debug.Module{Version: "v1.2.3"}}, true, "1.2.3"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := resolveVersion(tc.ldfl, tc.bi, tc.ok); got != tc.want {
+				t.Fatalf("resolveVersion(%q) = %q, want %q", tc.ldfl, got, tc.want)
+			}
+		})
 	}
 }

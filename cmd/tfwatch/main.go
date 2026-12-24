@@ -21,6 +21,7 @@ import (
 	"log"
 	"net"
 	"os"
+	"runtime/debug"
 	"strings"
 
 	"github.com/yashn3yx/tfwatch/internal/tfwatch"
@@ -32,7 +33,29 @@ import (
 	semconv "go.opentelemetry.io/otel/semconv/v1.21.0"
 )
 
+// version is set at build time (-ldflags "-X main.version=...") by GoReleaser and
+// the Makefile. A binary built with `go install ...@vX.Y.Z` has no ldflags, so
+// buildVersion falls back to the module version Go embeds in the binary.
 var version = "dev"
+
+// buildVersion returns the version to report: the ldflags value when set,
+// otherwise the embedded module version, otherwise "dev".
+func buildVersion() string {
+	bi, ok := debug.ReadBuildInfo()
+	return resolveVersion(version, bi, ok)
+}
+
+func resolveVersion(ldflagsVersion string, bi *debug.BuildInfo, ok bool) string {
+	if ldflagsVersion != "" && ldflagsVersion != "dev" {
+		return ldflagsVersion
+	}
+	if ok && bi != nil {
+		if v := bi.Main.Version; v != "" && v != "(devel)" {
+			return strings.TrimPrefix(v, "v")
+		}
+	}
+	return "dev"
+}
 
 // Config holds CLI flag values for a tfwatch run.
 type Config struct {
@@ -134,7 +157,7 @@ func parseFlagsFrom(args []string) (Config, int) {
 	}
 
 	if *showVersion {
-		fmt.Printf("tfwatch %s\n", version)
+		fmt.Printf("tfwatch %s\n", buildVersion())
 		return cfg, 0
 	}
 
@@ -195,7 +218,7 @@ func initOTEL(ctx context.Context, cfg Config) (func(context.Context) error, err
 	res, err := resource.New(ctx,
 		resource.WithAttributes(
 			semconv.ServiceName("tfwatch"),
-			semconv.ServiceVersion(version),
+			semconv.ServiceVersion(buildVersion()),
 		),
 	)
 	if err != nil {
@@ -217,7 +240,7 @@ func initOTEL(ctx context.Context, cfg Config) (func(context.Context) error, err
 }
 
 func printBanner() {
-	fmt.Printf("tfwatch %s — Terraform Dependency Tracker\n", version)
+	fmt.Printf("tfwatch %s — Terraform Dependency Tracker\n", buildVersion())
 }
 
 // isLocalEndpoint reports whether a host:port endpoint points at the local machine.
