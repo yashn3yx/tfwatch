@@ -3,6 +3,7 @@
   'use strict';
 
   var root = document.documentElement;
+  root.classList.add('ready'); // tells the page the script ran; without it the page falls back to static
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var KEY = 'tfwatch-theme';
 
@@ -13,10 +14,15 @@
   function ease(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 
   /* ---- theme toggle (all pages) ---- */
+  function syncToggle() {
+    var light = root.getAttribute('data-theme') === 'light';
+    document.querySelectorAll('.theme-toggle').forEach(function (b) { b.setAttribute('aria-pressed', String(light)); });
+  }
   function setTheme(t, persist) {
     root.setAttribute('data-theme', t);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', t === 'light' ? '#f4f1ea' : '#0c0f13');
+    syncToggle();
     if (persist) { try { localStorage.setItem(KEY, t); } catch (e) { /* private mode */ } }
   }
   document.querySelectorAll('.theme-toggle').forEach(function (btn) {
@@ -29,6 +35,7 @@
       setTheme(next, true);
     });
   });
+  syncToggle();
   // follow the system setting until the visitor makes a choice
   if (window.matchMedia) {
     var mq = window.matchMedia('(prefers-color-scheme: light)');
@@ -118,22 +125,26 @@
   var track = document.querySelector('.track');
   if (!track) return;
 
-  var pinned = root.classList.contains('js'); // off for reduced motion
+  var pinned = root.classList.contains('js'); // off for reduced motion or if the script cannot run
   var sheet = document.querySelector('.sheet');
-  var els = Array.prototype.slice.call(document.querySelectorAll('.sheet [data-a], .sheet [data-fa]'));
   var beats = Array.prototype.slice.call(document.querySelectorAll('.beat'));
   var railFill = document.querySelector('.rail-fill');
 
-  els.forEach(function (el) {
-    if (el.classList.contains('ln') || el.classList.contains('box')) {
-      el.setAttribute('pathLength', '1');
-      el.style.strokeDasharray = '1';
-      el._draw = true;
-    }
-  });
+  // Set up a sheet: collect animated elements and make strokes drawable.
+  function prep(svg) {
+    var list = Array.prototype.slice.call(svg.querySelectorAll('[data-a], [data-fa]'));
+    list.forEach(function (el) {
+      if (el.classList.contains('ln') || el.classList.contains('box')) {
+        el.setAttribute('pathLength', '1');
+        el.style.strokeDasharray = '1';
+        el._draw = true;
+      }
+    });
+    return list;
+  }
 
-  function renderSheet(p) {
-    els.forEach(function (el) {
+  function renderSheet(svg, list, p, ghost) {
+    list.forEach(function (el) {
       var d = el.dataset;
       var t = d.a !== undefined ? ease((p - +d.a) / (+d.b - +d.a)) : 1;
       var dim = 1;
@@ -146,8 +157,46 @@
         el.style.opacity = String(t * dim);
       }
     });
-    if (sheet) sheet.classList.toggle('flowing', p > 0.74);
+    svg.classList.toggle('flowing', p > 0.74);
+    if (ghost) ghost.style.opacity = String(0.12 * (1 - ease((p - 0.45) / 0.15)));
   }
+
+  /* reduced motion (or script failure): no pinning. Show both finished states of the sheet, stacked. */
+  if (!pinned) {
+    var second = sheet.cloneNode(true);
+    sheet.parentNode.insertBefore(second, sheet.nextSibling);
+    second.setAttribute('aria-hidden', 'true');
+    renderSheet(sheet, prep(sheet), 0.55, null);
+    renderSheet(second, prep(second), 0.95, null);
+    return;
+  }
+
+  var els = prep(sheet);
+
+  // a faint, complete copy of the tree is pre-printed on the sheet, and the drawing traces over it
+  var tree = sheet.querySelector('.tree');
+  var ghost = null;
+  if (tree) {
+    ghost = tree.cloneNode(true);
+    ghost.classList.remove('tree');
+    ghost.classList.add('ghost');
+    ghost.setAttribute('aria-hidden', 'true');
+    [ghost].concat(Array.prototype.slice.call(ghost.querySelectorAll('*'))).forEach(function (n) {
+      ['data-a', 'data-b', 'data-fa', 'data-fb', 'data-fo'].forEach(function (a) { n.removeAttribute(a); });
+    });
+    tree.parentNode.insertBefore(ghost, tree);
+  }
+
+  // on small screens crop the sheet to the diagram so it is drawn larger
+  var mqSmall = window.matchMedia('(max-width: 1023px)');
+  var fullBox = sheet.getAttribute('viewBox');
+  function fitSheet() { sheet.setAttribute('viewBox', mqSmall.matches ? '20 104 760 500' : fullBox); }
+  fitSheet();
+  if (mqSmall.addEventListener) mqSmall.addEventListener('change', fitSheet);
+
+  // the beats are decorative here; a screen-reader summary carries the same content
+  var beatsWrap = document.querySelector('.beats');
+  if (beatsWrap) beatsWrap.setAttribute('aria-hidden', 'true');
 
   function renderBeats(p) {
     var active = -1;
@@ -158,10 +207,7 @@
     if (railFill) railFill.style.height = (p * 100) + '%';
   }
 
-  function render(p) { renderSheet(p); if (pinned) renderBeats(p); }
-
-  /* no pinning (reduced motion): show the complete, tagged dependency tree; content reads top to bottom */
-  if (!pinned) { render(0.55); return; }
+  function render(p) { renderSheet(sheet, els, p, ghost); renderBeats(p); }
 
   var params = new URLSearchParams(location.search);
   var fixed = params.has('p') ? clamp(parseFloat(params.get('p')) || 0, 0, 1) : null;
@@ -186,6 +232,16 @@
     measure();
     if (!running) { running = true; requestAnimationFrame(tick); }
   }
+
+  // rail dots jump to a point in the scroll track
+  document.querySelectorAll('.rail-dot').forEach(function (dot) {
+    dot.addEventListener('click', function () {
+      var rect = track.getBoundingClientRect();
+      var span = rect.height - window.innerHeight;
+      var top = window.pageYOffset + rect.top + span * parseFloat(dot.getAttribute('data-p'));
+      window.scrollTo({ top: top, behavior: reduced ? 'auto' : 'smooth' });
+    });
+  });
 
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);

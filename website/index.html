@@ -3,14 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>tfwatch — know what you applied</title>
-    <meta name="description" content="tfwatch publishes every Terraform module and provider version, and how tightly it is pinned, as OpenTelemetry metrics after each apply. Find unpinned dependencies, inner modules included.">
+    <title>tfwatch — know what you depend on</title>
+    <meta name="description" content="Find unpinned and loose Terraform modules and providers across every repo and workspace. tfwatch publishes each version and its pin status as OpenTelemetry metrics to any OTLP backend, inner modules included.">
     <meta name="theme-color" content="#0c0f13">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="style.css">
     <script>(function(){var d=document.documentElement,t=null;try{var q=new URLSearchParams(location.search).get('theme');t=(q==='light'||q==='dark')?q:localStorage.getItem('tfwatch-theme')}catch(e){}if(!t)t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.setAttribute('data-theme',t);if(!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('anim','js')}})();</script>
 </head>
 <body>
+    <a class="skip-link" href="#main">Skip to content</a>
     <nav class="navbar">
         <div class="nav-container">
             <a href="index.html" class="brand-link intro" style="animation-delay:0ms" aria-label="tfwatch home">
@@ -22,7 +23,7 @@
                 <a href="getting-started.html" class="nav-item intro" style="animation-delay:150ms">Install</a>
                 <a href="docs.html" class="nav-item intro" style="animation-delay:200ms">Docs</a>
                 <a href="roadmap.html" class="nav-item intro" style="animation-delay:250ms">Roadmap</a>
-                <button class="theme-toggle" type="button" aria-label="Switch between dark and light theme" title="Switch theme">
+                <button class="theme-toggle" type="button" aria-label="Light theme" aria-pressed="false" title="Switch theme">
                     <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
                     <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
                 </button>
@@ -31,7 +32,16 @@
         </div>
     </nav>
 
-    <main>
+    <main id="main">
+    <section class="sr-summary" aria-label="Overview">
+      <h1>tfwatch: know what you depend on</h1>
+      <p>tfwatch records every Terraform module and provider version, and how tightly each is pinned, as OpenTelemetry metrics. Run it right after terraform apply and send the metrics to any OTLP backend.</p>
+      <h2>The inventory</h2><p>It reads the lock file, the module manifest and your .tf files, including nested modules, from registry, git and local sources.</p>
+      <h2>The pin</h2><p>Each dependency is classified exact, range, unpinned, local or unknown, with the constraint as declared. A value it cannot resolve is reported unknown, not guessed.</p>
+      <h2>Any OTLP backend</h2><p>It publishes over gRPC or HTTP with the standard OTEL_EXPORTER_OTLP environment variables. It reads files, not Terraform state.</p>
+      <h2>Run it after apply</h2><p>One static binary and one line in your pipeline. Install it with go install, then run tfwatch with the dir flag and phase apply.</p>
+      <p><a href="getting-started.html">Get started</a> · <a href="docs.html">Read the docs</a></p>
+    </section>
     <section class="track" aria-label="What tfwatch does">
       <div class="stage">
         <svg class="sheet" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A drafting sheet showing a Terraform workspace with nested modules and providers, each tagged with its pin status, flowing through OTLP to any observability backend.">
@@ -82,6 +92,7 @@
           <text class="tag" x="240" y="488" text-anchor="middle" data-a="0.3" data-b="0.36">PROVIDER</text>
           <text class="tag" x="560" y="488" text-anchor="middle" data-a="0.32" data-b="0.38">PROVIDER</text>
           </g>
+          <text class="tag" x="40" y="748" text-anchor="start" data-a="0.36" data-b="0.5">STATES · EXACT · RANGE · UNPINNED · LOCAL · UNKNOWN</text>
           <g class="flow">
           <rect class="box" x="40" y="340" width="150" height="50" rx="3" data-a="0.58" data-b="0.63"/>
           <text class="" x="115" y="370" text-anchor="middle" data-a="0.6" data-b="0.65">tfwatch</text>
@@ -112,7 +123,7 @@
           </g>
           <g class="stamp" transform="rotate(-6 260 640)">
           <rect class="ln" x="90" y="612" width="340" height="56" rx="4" data-a="0.86" data-b="0.94"/>
-          <text class="stamp-t" x="260" y="646" text-anchor="middle" data-a="0.9" data-b="0.97">RECORDED AFTER APPLY</text>
+          <text class="stamp-t" x="260" y="646" text-anchor="middle" data-a="0.9" data-b="0.97">PUBLISHED AFTER APPLY</text>
           </g>
         </svg>
         <div class="scrim"></div>
@@ -120,11 +131,12 @@
         <div class="beats">
           <section class="beat" data-from="0" data-to="0.09" data-name="Sheet">
             <div class="beat-inner">
-              <div class="meta mono intro" style="animation-delay:300ms"><span>Open source · MIT</span><span>OTLP native</span><span>Read-only</span></div>
+              <div class="meta mono intro" style="animation-delay:300ms"><span>Platform · DevOps · Security</span><span>OTLP native</span><span>Files, not state</span></div>
               <div class="rule intro" style="animation-delay:380ms"></div>
-              <p class="kicker mono intro" style="animation-delay:380ms">tfwatch / dependency inventory</p>
-              <h1 class="intro" style="animation-delay:450ms">Know what you <span class="em">applied.</span></h1>
-              <p class="sub intro" style="animation-delay:560ms">Every Terraform module and provider version, and how tightly each is pinned, published as OpenTelemetry metrics after every apply.</p>
+              <p class="kicker mono intro" style="animation-delay:380ms">supply-chain visibility for terraform</p>
+              <h1 class="intro" style="animation-delay:450ms">Know what you <span class="em">depend on.</span></h1>
+              <p class="sub intro" style="animation-delay:560ms">Every module and provider version, and how tightly each is pinned, across every repo and workspace. Find the loose and unpinned ones before they find you.</p>
+              <div class="command-box intro" style="animation-delay:620ms"><code>go install github.com/yashn3yx/tfwatch/cmd/tfwatch@latest</code><button type="button" class="copy-btn" data-copy="go install github.com/yashn3yx/tfwatch/cmd/tfwatch@latest">Copy</button></div>
               <p class="scroll-cue mono intro" style="animation-delay:680ms">Scroll to trace
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6l5 5 5-5M7 13l5 5 5-5"/></svg></p>
             </div>
@@ -177,25 +189,66 @@
               <p class="kicker mono">04 · The release</p>
               <div class="rule"></div>
               <h2>Run it after <span class="em">apply.</span></h2>
-              <p class="sub">One static binary and one line in your pipeline. Every apply leaves a record of what it applied.</p>
+              <p class="sub">One static binary and one line in your pipeline. After each apply, tfwatch publishes that run's dependencies to your backend.</p>
               <div class="spec">
                 <div><span class="k">Install</span><span class="v">go install · binary</span></div>
                 <div><span class="k">License</span><span class="v">MIT</span></div>
-                <div><span class="k">Latest</span><span class="v">see releases</span></div>
+                <div><span class="k">Platforms</span><span class="v">macOS · Linux</span></div>
               </div>
               <div class="cta-row">
-                <a href="getting-started.html" class="btn btn-primary">Get started
+                <a href="getting-started.html" class="btn btn-primary" tabindex="-1">Get started
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-                <a href="docs.html" class="btn liquid-glass">Read the docs
+                <a href="docs.html" class="btn liquid-glass" tabindex="-1">Read the docs
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg></a>
               </div>
             </div>
           </section>
         </div>
 
-        <div class="rail" aria-hidden="true">
-          <div class="rail-track"><div class="rail-fill"></div></div>
-          <div class="rail-label">Sheet</div>
+        <nav class="rail" aria-label="Jump to a section of the overview">
+          <div class="rail-track"><div class="rail-fill"></div>
+            <button type="button" class="rail-dot" data-p="0.02" style="top:2%" aria-label="Overview"></button>
+            <button type="button" class="rail-dot" data-p="0.2" style="top:20%" aria-label="The inventory"></button>
+            <button type="button" class="rail-dot" data-p="0.43" style="top:43%" aria-label="The pin"></button>
+            <button type="button" class="rail-dot" data-p="0.67" style="top:67%" aria-label="Any OTLP backend"></button>
+            <button type="button" class="rail-dot" data-p="0.92" style="top:92%" aria-label="Run it after apply"></button>
+          </div>
+        </nav>
+      </div>
+    </section>
+
+    <section class="after" id="what-you-get">
+      <div class="after-inner">
+        <span class="kicker mono" style="color:var(--steel);display:block;margin-bottom:14px">What you get</span>
+        <h2>One metric. <span class="dim">Every label you need.</span></h2>
+        <p class="lead">Each module and provider becomes one series of <code>terraform_dependency_version</code>, with its version, constraint and pin status as labels. Query it in any backend.</p>
+        <div class="get-grid">
+          <div><p class="mono get-k">tfwatch output</p><pre><code>tfwatch 0.4.1 — Terraform Dependency Tracker
+
+Backend Type:      s3
+S3 Bucket:         acme-terraform-state
+S3 Key:            prod_vpc_terraform_tfstate
+Terraform Version: 1.9.8
+
+Found 3 module(s)
+Found 2 provider(s)
+
+  module: vpc v5.1.2  [exact 5.1.2]
+  module: eks v20.5.0  [range >= 20.0]
+  module: iam v6.12.0  [unpinned ]
+  provider: aws v5.82.2  [range >= 5.0]
+  provider: kubernetes v2.35.1  [exact 2.35.1]</code></pre></div>
+          <div><p class="mono get-k">The series</p><pre><code>terraform_dependency_version{
+  backend_type="s3",
+  backend_workspace="prod_vpc_terraform_tfstate",
+  phase="apply",
+  type="module",
+  dependency_name="eks",
+  dependency_source="terraform-aws-modules/eks/aws",
+  dependency_version="20.5.0",
+  dependency_constraint="&gt;= 20.0",
+  pin_status="range"
+} 1</code></pre><p class="mono get-k" style="margin-top:18px">Find loose pins</p><pre><code>terraform_dependency_version{pin_status=~"range|unpinned"}</code></pre></div>
         </div>
       </div>
     </section>
@@ -207,7 +260,9 @@
             <span class="kicker mono">In your pipeline</span>
             <h2>One line after <span class="dim">apply.</span></h2>
             <p class="lead">tfwatch reads the files Terraform leaves on disk and ships what it finds to your backend. It doesn't read state, and it never changes your infrastructure.</p>
-            <pre style="margin-top:24px"><code>terraform apply
+            <pre style="margin-top:24px"><code>go install github.com/yashn3yx/tfwatch/cmd/tfwatch@latest
+
+terraform apply
 tfwatch --dir . --phase apply</code></pre>
             <div class="cta-row">
               <a href="getting-started.html" class="btn btn-primary">Install</a>
@@ -243,5 +298,6 @@ tfwatch --dir . --phase apply</code></pre>
     </footer>
 
     <script src="site.js"></script>
+    <script>if(!document.documentElement.classList.contains('ready'))document.documentElement.classList.remove('anim','js');</script>
 </body>
 </html>

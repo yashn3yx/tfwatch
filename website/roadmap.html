@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <a class="skip-link" href="#main">Skip to content</a>
     <nav class="navbar">
         <div class="nav-container">
             <a href="index.html" class="brand-link" aria-label="tfwatch home">
@@ -22,7 +23,7 @@
                 <a href="getting-started.html" class="nav-item">Install</a>
                 <a href="docs.html" class="nav-item">Docs</a>
                 <a href="roadmap.html" class="nav-item" aria-current="page">Roadmap</a>
-                <button class="theme-toggle" type="button" aria-label="Switch between dark and light theme" title="Switch theme">
+                <button class="theme-toggle" type="button" aria-label="Light theme" aria-pressed="false" title="Switch theme">
                     <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
                     <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
                 </button>
@@ -31,11 +32,11 @@
         </div>
     </nav>
 
-    <main>
+    <main id="main">
     <section class="section">
         <div class="section-container">
             <div class="section-header">
-                <h2 class="section-title">Roadmap</h2>
+                <h1 class="section-title">Roadmap</h1>
                 <p class="section-description">What tfwatch does today and the direction we are considering. Scroll to follow the route. These are intentions, not promises or dates, and they change with feedback.</p>
                 <div class="rule"></div>
             </div>
@@ -47,12 +48,12 @@
           <div class="stop g-shipped r reveal"><span class="node"></span><span class="tick"></span><article class="card"><span class="status-pill status-shipped">Shipped</span><h3>Inner modules</h3><p>Nested modules are followed and each constraint is read from the module that calls it.</p></article></div>
           <div class="stop g-shipped l reveal"><span class="node"></span><span class="tick"></span><article class="card"><span class="status-pill status-shipped">Shipped</span><h3>Any OTLP backend</h3><p>OTLP over gRPC or HTTP, with the standard OTEL_EXPORTER_OTLP_* variables for endpoints, headers and certificates.</p></article></div>
           <div class="stop g-shipped r reveal"><span class="node"></span><span class="tick"></span><article class="card"><span class="status-pill status-shipped">Shipped</span><h3>Safer by default</h3><p>Credentials in module sources are redacted before publishing, and unparsable or variable-driven values report unknown instead of a guess.</p></article></div>
-          <div class="milestone g-next now reveal"><span class="chip mono"><i></i>We are here · planned next</span></div>
+          <div class="milestone g-next now reveal"><span class="chip mono"><i></i>We are here · planned next · not a commitment</span></div>
           <div class="stop g-next l reveal"><span class="node"></span><span class="tick"></span><article class="card"><span class="status-pill status-next">Planned</span><h3>GitHub Action</h3><p>An official action to run tfwatch right after terraform apply, with inputs for endpoint, protocol, repo and phase, so there is nothing to install by hand.</p></article></div>
           <div class="stop g-next r reveal"><span class="node"></span><span class="tick"></span><article class="card"><span class="status-pill status-next">Planned</span><h3>Container image</h3><p>A multi-arch image on GHCR for pipelines that do not have Go or want a pinned, reproducible runner.</p></article></div>
           <div class="stop g-next l reveal"><span class="node"></span><span class="tick"></span><article class="card"><span class="status-pill status-next">Planned</span><h3>Signed releases and SBOM</h3><p>Cosign-signed binaries and images, an SBOM and build provenance, so a supply-chain tool can be verified like one.</p></article></div>
           <div class="stop g-next r reveal"><span class="node"></span><span class="tick"></span><article class="card"><span class="status-pill status-next">Planned</span><h3>History and freshness</h3><p>A last-run timestamp and a dashboard view of what each workspace applied most recently. Keeping older versions stays opt-in, because every version change adds series. History is what answers “did we ever apply the bad version?”.</p></article></div>
-          <div class="milestone g-explore reveal"><span class="chip mono"><i></i>Exploring</span></div>
+          <div class="milestone g-explore reveal"><span class="chip mono"><i></i>Exploring · ideas, not promises</span></div>
           <div class="stop g-explore l reveal"><span class="node"></span><span class="tick"></span><article class="card"><span class="status-pill status-explore">Exploring</span><h3>Lock file integrity</h3><p>Export provider hash fingerprints and flag changes, and flag workspaces with no committed .terraform.lock.hcl. A version number alone does not prove what was installed; the lock file hashes do.</p></article></div>
           <div class="stop g-explore r reveal"><span class="node"></span><span class="tick"></span><article class="card"><span class="status-pill status-explore">Exploring</span><h3>Advisory lookup</h3><p>An optional, off-by-default join against a public vulnerability database, so “which workspaces run an affected version” is one query.</p></article></div>
           <div class="stop g-explore l reveal"><span class="node"></span><span class="tick"></span><article class="card"><span class="status-pill status-explore">Exploring</span><h3>What was applied</h3><p>Read plan or state output so the metrics describe what was actually applied, not only what is configured.</p></article></div>
@@ -82,5 +83,6 @@
     </footer>
 
     <script src="site.js"></script>
+    <script>if(!document.documentElement.classList.contains('ready'))document.documentElement.classList.remove('anim','js');</script>
 </body>
 </html>

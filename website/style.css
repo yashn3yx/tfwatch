@@ -474,3 +474,54 @@ html:not(.js) .sheet .pulse { opacity: 0; animation: none; }
   .navbar { position: static; }
   body::before, body::after { display: none; }
 }
+
+/* ---------- review fixes: a11y, clarity, robustness ---------- */
+.skip-link { position: absolute; left: 12px; top: -64px; z-index: 100; padding: 10px 16px; border-radius: 8px; background: var(--btn-bg); color: var(--btn-fg); font-size: 14px; transition: top .2s; }
+.skip-link:focus { top: 12px; }
+.sr-summary { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+html:not(.js) .sr-summary { display: none; }
+.mono { font-size: 12px; }
+.spec .k { font-size: 11px; }
+.meta { font-size: 11.5px; }
+
+/* hero install command */
+.beat .command-box { margin-top: 26px; max-width: 100%; }
+.beat .command-box code { font-size: 12px; }
+.beat .scroll-cue { margin-top: 22px; }
+.js .beat .beat-inner { max-width: 450px; }
+.js .beat .sub { max-width: 450px; }
+
+/* rail dots */
+.rail-dot { position: absolute; left: -4px; width: 9px; height: 9px; margin-top: -4px; border-radius: 50%; padding: 0; cursor: pointer;
+  border: 1px solid var(--steel-dim); background: var(--ink); transition: background .25s, transform .25s; }
+.rail-dot:hover { background: var(--steel); transform: scale(1.35); }
+.rail { pointer-events: auto; }
+
+/* ghost: the finished tree is faintly pre-printed on the sheet, and gets traced over */
+.sheet .ghost { opacity: .12; pointer-events: none; }
+.sheet .ghost .risk { animation: none; }
+
+/* what you get */
+.get-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 32px; }
+.get-grid pre { margin: 0; font-size: 12.5px; }
+.get-k { color: var(--steel); margin-bottom: 10px; }
+#what-you-get { padding-bottom: 24px; }
+#pipeline { padding-top: 56px; }
+@media (max-width: 1023px) { .get-grid { grid-template-columns: 1fr; } }
+
+/* mobile: bigger diagram, shorter track */
+@media (max-width: 1023px) { .js .sheet { height: 40%; } }
+@media (max-width: 767px) { .js .track { height: 320vh; } .js .beat .command-box { display: inline-flex; } }
+@media (min-width: 768px) { .js .track { height: 440vh; } }
+
+/* static (reduced motion / no JS): the two states of the sheet stack */
+html:not(.js) .sheet + .sheet { margin-top: 12px; }
+
+/* fallback (no JS, or the script failed): show just the tagged tree, not every state at once */
+html:not(.ready) .sheet .flow, html:not(.ready) .sheet .stamp, html:not(.ready) .sheet .pulse { display: none; }
+
+/* hero polish: wrap the install command, balance headlines */
+.beat .command-box { align-items: flex-start; }
+.beat .command-box code { white-space: normal; overflow-wrap: anywhere; line-height: 1.55; }
+.beat h1, .beat h2 { text-wrap: balance; }
+.beat h1 { font-size: clamp(38px, 4.5vw, 66px); }
