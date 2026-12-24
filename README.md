@@ -6,7 +6,7 @@
   <a href="https://github.com/yashn3yx/tfwatch/actions/workflows/ci.yml"><img src="https://github.com/yashn3yx/tfwatch/workflows/CI/badge.svg" alt="CI"></a>
   <a href="https://github.com/yashn3yx/tfwatch/actions/workflows/release.yml"><img src="https://github.com/yashn3yx/tfwatch/workflows/Release/badge.svg" alt="Release"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
-  <a href="https://go.dev/"><img src="https://img.shields.io/badge/Go-1.24+-00ADD8?logo=go&logoColor=white" alt="Go"></a>
+  <a href="https://go.dev/"><img src="https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go&logoColor=white" alt="Go"></a>
   <a href="https://www.terraform.io/"><img src="https://img.shields.io/badge/Terraform-1.0+-844FBA?logo=terraform" alt="Terraform"></a>
   <a href="https://opentelemetry.io/"><img src="https://img.shields.io/badge/OpenTelemetry-metrics-3C5AFF?logo=opentelemetry&logoColor=white" alt="OpenTelemetry"></a>
   <a href="https://goreportcard.com/report/github.com/yashn3yx/tfwatch"><img src="https://goreportcard.com/badge/github.com/yashn3yx/tfwatch" alt="Go Report Card"></a>
@@ -32,7 +32,7 @@
 
 ---
 
-A single-binary, zero-config tool that tracks Terraform dependencies and publishes them in OTel metric format.
+A single-binary, zero-config tool that records every Terraform module and provider version, and how tightly each is pinned, as OpenTelemetry metrics. Run it right after `terraform apply` and ship the result to any OTLP backend.
 
 ## Why tfwatch?
 
@@ -49,12 +49,14 @@ One query. Instant answers. Across every repo, every workspace, every environmen
 
 ## Features
 
-- **Auto-Detection** — Reads your `.tf` files to detect Terraform Cloud or S3 backends automatically. No manual flags needed.
-- **Module & Provider Tracking** — Tracks every module and provider version across all repos. See which repos are behind at a glance.
-- **OpenTelemetry Native** — Publishes metrics via OTEL gRPC. Works with any OTEL-compatible backend out of the box.
-- **Pre-Built Dashboard** — Ships with a Grafana dashboard (stats, charts, searchable tables), auto-provisioned via Docker Compose.
-- **Zero Config** — Just point it at a directory and run. Backend detection, `terraform init`, and metric publishing happen automatically.
-- **CI/CD Ready** — Run in your pipeline with `--phase apply` to tag metrics by deployment stage. Single binary, no dependencies.
+- **Pin status** — Every dependency is classified `exact`, `range`, `unpinned`, `local` or `unknown`, with the constraint as declared. Loose pins stand out.
+- **Inner modules included** — Nested modules are followed and each constraint is read from the module that calls it. Values that can't be resolved report `unknown` instead of a guess.
+- **Module & provider tracking** — Every version, source and constraint across all repos and workspaces.
+- **Any OTLP backend** — gRPC or HTTP, with the standard `OTEL_EXPORTER_OTLP_*` variables for endpoints, headers and certificates. Prometheus and Grafana are the demo stack, not a requirement.
+- **Backend auto-detection** — Reads your `.tf` files to detect Terraform Cloud or S3 backends. With neither, pass `--repo` to name the workspace.
+- **Pre-built dashboard** — A Grafana dashboard with a pin-status donut and a "Not Exactly Pinned" table, provisioned by Docker Compose.
+- **Safe by design** — Credentials in module sources are redacted before publishing. tfwatch reads files, not state, and never changes your infrastructure.
+- **CI/CD ready** — One static binary. Run it after `terraform apply` with `--phase apply`.
 
 ## How It Works
 
@@ -63,24 +65,25 @@ One query. Instant answers. Across every repo, every workspace, every environmen
 </p>
 
 ```
-tfwatch v1.0.0 — Terraform Dependency Tracker
+tfwatch 0.4.1 — Terraform Dependency Tracker
 
 Directory:         ./infra/prod
 Phase:             apply
 Backend Type:      s3
 S3 Bucket:         acme-terraform-state
 S3 Key:            prod_vpc_terraform_tfstate
+Repo:              -
 Terraform Version: 1.9.8
 OTEL Endpoint:     localhost:4317
 
 Found 3 module(s)
 Found 2 provider(s)
 
-  module: vpc v5.1.2
-  module: eks v20.5.0
-  module: rds v6.10.0
-  provider: aws v5.82.2
-  provider: kubernetes v2.35.1
+  module: vpc v5.1.2  [exact 5.1.2]
+  module: eks v20.5.0  [range >= 20.0]
+  module: rds v6.10.0  [exact 6.10.0]
+  provider: aws v5.82.2  [range >= 5.0]
+  provider: kubernetes v2.35.1  [exact 2.35.1]
 
 Done. Metrics published to localhost:4317
 ```
@@ -90,13 +93,14 @@ Done. Metrics published to localhost:4317
 tfwatch ships with a Grafana dashboard, auto-provisioned when you start the local stack. It includes:
 
 - **Stats row** — Total repos, dependencies, unique providers, unique modules
-- **Backend Types** — Donut chart showing workspace vs S3 distribution
+- **Pin Status** — Donut of exact / range / unpinned / local / unknown, and a **Not Exactly Pinned** table listing every range or unpinned dependency with its constraint
+- **Backend Types** — Donut chart showing workspace, S3 and local distribution
 - **All Dependencies** — Searchable table with every module and provider across all repos
 - **Provider Versions** — Focused table for comparing provider versions across repos
 - **Module Versions** — Focused table for comparing module versions across repos
 - **Filter bar** — Filter by Terraform version, backend type, org, workspace, phase, and dependency type
 
-![Dashboard](website/assets/images/dashboard.png)
+![Dashboard](website/assets/images/dashboard-pin-status.jpg)
 
 ## Quick Start
 
@@ -106,7 +110,7 @@ tfwatch ships with a Grafana dashboard, auto-provisioned when you start the loca
 go install github.com/yashn3yx/tfwatch/cmd/tfwatch@latest
 ```
 
-Or build from source:
+Or download a pre-built binary for macOS or Linux from [GitHub Releases](https://github.com/yashn3yx/tfwatch/releases) (checksums included), or build from source:
 
 ```bash
 git clone https://github.com/yashn3yx/tfwatch.git
@@ -155,6 +159,7 @@ Open [http://localhost:3000](http://localhost:3000) — the dashboard is automat
 |---------|--------------|--------|
 | **Terraform Cloud / Enterprise** | `cloud {}` block | `backend_org` = organization, `backend_workspace` = workspace name |
 | **S3** | `backend "s3" {}` block | `backend_org` = bucket, `backend_workspace` = key (normalized) |
+| **Local** (neither above) | no cloud/s3 block | `backend_type` = `local`, `backend_workspace` = the `--repo` value (or the directory name, with a warning) |
 
 ## Documentation
 
@@ -164,6 +169,8 @@ Open [http://localhost:3000](http://localhost:3000) — the dashboard is automat
 | [Testing](docs/testing.md) | Using example repos, generating sample data, verifying in Grafana |
 | [Metrics](docs/metrics.md) | Metric format, all labels, PromQL use cases |
 | [Architecture](DESIGN.md) | Backend detection, metric format decisions, label schema |
+| [Roadmap](https://yashn3yx.github.io/tfwatch/roadmap.html) | What's planned and what's being explored |
+| [Security](SECURITY.md) | How to report a vulnerability privately |
 
 ## Contributing
 

@@ -8,7 +8,7 @@ tfwatch is a single-binary CLI tool. It reads Terraform configuration files, res
 
 ```
 ┌─────────────┐     ┌─────────────┐     ┌──────────────┐     ┌─────────────┐
-│  .tf files   │────▶│   Parser    │────▶│  Collector   │────▶│ OTEL gRPC   │
+│  .tf files   │────▶│   Parser    │────▶│  Collector   │────▶│ OTLP        │
 │  .lock.hcl   │     │  (HCL v2)  │     │  (SDK Gauge) │     │  Endpoint   │
 │  modules.json│     └─────────────┘     └──────────────┘     └─────────────┘
 └─────────────┘

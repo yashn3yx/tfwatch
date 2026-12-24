@@ -1,32 +1,32 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <base href="/tfwatch/">
     <title>Documentation - tfwatch</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <meta name="theme-color" content="#0c0f13">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <nav class="navbar">
         <div class="nav-container">
             <a href="index.html" class="brand-link">
-                <img src="assets/images/logo.svg" alt="tfwatch" height="36" class="brand-logo">
+                <span class="brand-word">tfwatch</span><span class="brand-tag">/ dependency inventory</span>
             </a>
-            <button class="mobile-menu-btn" aria-label="Toggle navigation menu">
-                <span class="hamburger-icon"></span>
-            </button>
+            <button class="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false"><span class="hamburger-icon"></span></button>
             <div class="nav-menu">
                 <a href="features.html" class="nav-item">Features</a>
                 <a href="getting-started.html" class="nav-item">Install</a>
-                <a href="docs.html" class="nav-item">Docs</a>
+                <a href="docs.html" class="nav-item" aria-current="page">Docs</a>
                 <a href="roadmap.html" class="nav-item">Roadmap</a>
-                <button class="theme-toggle" aria-label="Toggle dark mode">🌙</button>
-                <a href="https://github.com/yashn3yx/tfwatch" class="nav-item nav-cta">GitHub</a>
+                <a href="getting-started.html" class="nav-cta liquid-glass">Get started
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
             </div>
         </div>
     </nav>
+
+    <main>
 
     <section class="section">
         <div class="section-container">
@@ -48,11 +48,19 @@
                         </tr>
                         <tr style="border-bottom: 1px solid var(--color-border);">
                             <td style="padding: 8px 0;"><code>--otel-endpoint</code></td>
-                            <td style="padding: 8px 0; color: var(--color-text-secondary);">OTEL gRPC endpoint (default: <code>localhost:4317</code>)</td>
+                            <td style="padding: 8px 0; color: var(--color-text-secondary);">OTLP endpoint (default: <code>localhost:4317</code>). Falls back to <code>OTEL_EXPORTER_OTLP_ENDPOINT</code></td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--color-border);">
+                            <td style="padding: 8px 0;"><code>--otel-protocol</code></td>
+                            <td style="padding: 8px 0; color: var(--color-text-secondary);"><code>grpc</code> (default) or <code>http</code>. Headers and certificates via the standard <code>OTEL_EXPORTER_OTLP_*</code> variables</td>
                         </tr>
                         <tr style="border-bottom: 1px solid var(--color-border);">
                             <td style="padding: 8px 0;"><code>--otel-insecure</code></td>
                             <td style="padding: 8px 0; color: var(--color-text-secondary);">Disable TLS (default: <code>true</code>)</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--color-border);">
+                            <td style="padding: 8px 0;"><code>--repo</code></td>
+                            <td style="padding: 8px 0; color: var(--color-text-secondary);">Optional repo or application name for the <code>repo</code> label (or <code>$TFWATCH_REPO</code>). Names the workspace when there is no cloud or S3 backend</td>
                         </tr>
                         <tr style="border-bottom: 1px solid var(--color-border);">
                             <td style="padding: 8px 0;"><code>--list</code></td>
@@ -70,7 +78,7 @@
                     <table style="width: 100%; margin-top: 12px; font-size: 14px; border-collapse: collapse;">
                         <tr style="border-bottom: 1px solid var(--color-border);">
                             <td style="padding: 6px 0;"><code>backend_type</code></td>
-                            <td style="padding: 6px 0; color: var(--color-text-secondary);"><code>workspace</code> or <code>s3</code></td>
+                            <td style="padding: 6px 0; color: var(--color-text-secondary);"><code>workspace</code>, <code>s3</code> or <code>local</code></td>
                         </tr>
                         <tr style="border-bottom: 1px solid var(--color-border);">
                             <td style="padding: 6px 0;"><code>backend_org</code></td>
@@ -106,7 +114,7 @@
                         </tr>
                         <tr style="border-bottom: 1px solid var(--color-border);">
                             <td style="padding: 6px 0;"><code>pin_status</code></td>
-                            <td style="padding: 6px 0; color: var(--color-text-secondary);"><code>exact</code>, <code>range</code>, <code>unpinned</code>, <code>local</code></td>
+                            <td style="padding: 6px 0; color: var(--color-text-secondary);"><code>exact</code>, <code>range</code>, <code>unpinned</code>, <code>local</code>, <code>unknown</code></td>
                         </tr>
                         <tr style="border-bottom: 1px solid var(--color-border);">
                             <td style="padding: 6px 0;"><code>repo</code></td>
@@ -199,29 +207,20 @@ count by (dependency_name,
         </div>
     </section>
 
+    </main>
+
     <footer class="footer">
+        <div class="rule"></div>
         <div class="footer-container">
-            <div class="footer-bottom">
-                <p>tfwatch &copy; 2025-2026 yashn3yx &bull; MIT License</p>
+            <p class="footer-text mono" style="letter-spacing:.2em">tfwatch — terraform dependency inventory · MIT</p>
+            <div class="footer-links">
+                <a href="features.html">Features</a><a href="getting-started.html">Install</a><a href="docs.html">Docs</a><a href="roadmap.html">Roadmap</a>
+                <a href="https://github.com/yashn3yx/tfwatch">GitHub</a>
+                <a href="https://github.com/yashn3yx/tfwatch/blob/main/SECURITY.md">Security</a>
             </div>
         </div>
     </footer>
 
-    <script>
-        const menuBtn = document.querySelector('.mobile-menu-btn');
-        const navMenu = document.querySelector('.nav-menu');
-        menuBtn.addEventListener('click', () => navMenu.classList.toggle('active'));
-        const themeToggle = document.querySelector('.theme-toggle');
-        const html = document.documentElement;
-        const saved = localStorage.getItem('theme') || 'light';
-        html.setAttribute('data-theme', saved);
-        themeToggle.textContent = saved === 'dark' ? '☀️' : '🌙';
-        themeToggle.addEventListener('click', () => {
-            const next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-            html.setAttribute('data-theme', next);
-            localStorage.setItem('theme', next);
-            themeToggle.textContent = next === 'dark' ? '☀️' : '🌙';
-        });
-    </script>
+    <script src="site.js"></script>
 </body>
 </html>
