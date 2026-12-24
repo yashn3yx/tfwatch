@@ -43,6 +43,23 @@ A local-path module that lives *inside* another module is as pinned as its paren
 
 tfwatch is a one-shot push, so a series lives until the collector expires it. After a dependency changes version, the old series stays visible until `metric_expiration` (default 168h in `deploy/otel-collector-config.yaml`; 24h in the dev stack) passes. Set it to a little more than your longest gap between runs per workspace. To avoid double-counting during that window, filter on `phase` and prefer short expirations.
 
+### Cardinality
+
+Each dependency in each workspace is one series (the labels, including the version and constraint, make up its identity). A rough size:
+
+```
+series ≈ workspaces × dependencies per workspace × phases published
+```
+
+For example, 100 workspaces with 40 dependencies each, publishing only the `apply` phase, is about 4,000 series. Publishing both `plan` and `apply` doubles it. Every version change adds a new series for that dependency until your backend expires the old one, so a short expiry keeps the count close to the live number. Publish only `--phase apply` unless you need plan data.
+
+## Network and security behaviour
+
+- tfwatch **reads files** (`.terraform.lock.hcl`, `.terraform/modules/modules.json`, `*.tf`, `*.tf.json`). It does not read Terraform state and never writes to your configuration or infrastructure.
+- With a lock file present, the only network traffic is the OTLP export to the endpoint you configure. It calls `terraform version -json` to fill the `terraform_version` label (`unknown` if Terraform is not installed).
+- If the lock file is missing, it runs `terraform init -input=false -backend=false`, which downloads providers and modules but does not touch your backend or state. Run `terraform init` yourself first if you want to control that.
+- Credentials in module source URLs (URL user info, and values of token, password or key style query parameters) are removed before publishing. OTLP credentials come from the standard `OTEL_EXPORTER_OTLP_*` variables.
+
 ## Use Cases
 
 ### Find everything that is not exactly pinned
