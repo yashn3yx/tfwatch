@@ -65,7 +65,10 @@ One query. Instant answers. Across every repo, every workspace, every environmen
 ## How It Works
 
 <p align="center">
-  <img src="website/assets/images/flow.svg" alt="tfwatch flow diagram" width="800">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="website/assets/images/flow-dark.svg">
+    <img src="website/assets/images/flow.svg" alt="tfwatch flow: scan, detect, parse, publish" width="800">
+  </picture>
 </p>
 
 ```
