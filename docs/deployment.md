@@ -98,7 +98,7 @@ jobs:
 
 ### When to run it
 
-Run tfwatch **immediately after `terraform apply`, in the same job and working directory**. tfwatch reads the files Terraform itself used for that run (`.terraform.lock.hcl`, `.terraform/modules/modules.json` and the `.tf` sources), so running it right after a successful apply means the inventory describes what was just applied and cannot drift from it. Running it before apply is also supported (`--phase plan`), which is useful for catching a loose pin before it ships.
+Run tfwatch **immediately after `terraform apply`, in the same job and working directory**. tfwatch reads the files Terraform itself used for that run (`.terraform.lock.hcl`, `.terraform/modules/modules.json` and the `.tf` sources), so running it right after a successful apply reflects the versions Terraform resolved for that run, with no chance for the files to change in between. Running it before apply is also supported (`--phase plan`), which is useful for catching a loose pin before it ships.
 
 tfwatch does not read Terraform state, so it cannot prove an apply succeeded. Gate the step on the apply result (the default in most CI systems, where a failed apply stops the job) so only successful applies are recorded.
 

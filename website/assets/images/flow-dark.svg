@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 120" width="880" height="120" role="img" aria-label="tfwatch flow: scan, detect, parse, publish">
+<rect x="10" y="28" width="180" height="64" rx="3" fill="#0f1b2e" stroke="#9fb2c6" stroke-width="1.2"/>
+<text x="100" y="56" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="15" fill="#f1f4f7">Scan</text>
+<text x="100" y="76" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" fill="#8fa3b8">.tf files + lock file</text>
+<path d="M194 60 H224 M218 54 L224 60 L218 66" fill="none" stroke="#9fb2c6" stroke-width="1.2"/>
+<rect x="230" y="28" width="180" height="64" rx="3" fill="#0f1b2e" stroke="#9fb2c6" stroke-width="1.2"/>
+<text x="320" y="56" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="15" fill="#f1f4f7">Detect</text>
+<text x="320" y="76" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" fill="#8fa3b8">backend + workspace</text>
+<path d="M414 60 H444 M438 54 L444 60 L438 66" fill="none" stroke="#9fb2c6" stroke-width="1.2"/>
+<rect x="450" y="28" width="180" height="64" rx="3" fill="#0f1b2e" stroke="#9fb2c6" stroke-width="1.2"/>
+<text x="540" y="56" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="15" fill="#f1f4f7">Parse</text>
+<text x="540" y="76" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" fill="#8fa3b8">versions + pin status</text>
+<path d="M634 60 H664 M658 54 L664 60 L658 66" fill="none" stroke="#9fb2c6" stroke-width="1.2"/>
+<rect x="670" y="28" width="180" height="64" rx="3" fill="#0f1b2e" stroke="#9fb2c6" stroke-width="1.2"/>
+<text x="760" y="56" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="15" fill="#f1f4f7">Publish</text>
+<text x="760" y="76" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" fill="#8fa3b8">OTLP to your backend</text>
+</svg>
