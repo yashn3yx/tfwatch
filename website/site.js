@@ -213,6 +213,8 @@
       if (p >= +b.dataset.from && p < +b.dataset.to) active = i;
     });
     beats.forEach(function (b, i) { b.classList.toggle('on', i === active); });
+    var brand = document.querySelector('.brand-link');
+    if (brand) brand.classList.toggle('alert', active === 2); // the beat about unpinned dependencies
     if (railFill) railFill.style.height = (p * 100) + '%';
   }
 

@@ -385,3 +385,13 @@ html:not(.ready) .sheet .flow, html:not(.ready) .sheet .stamp, html:not(.ready) 
 .flow-fig .arrow { fill: none; stroke: var(--steel); stroke-width: 1.2; }
 .flow-fig text { font-family: var(--font-mono); fill: var(--text); font-size: 15px; }
 .flow-fig .sub { fill: var(--text-3); font-size: 12px; }
+
+/* icons inside the sheet are monochrome, so the diagram stays one colour family */
+.sheet .icon path { fill: var(--steel); }
+.sheet .mk { color: var(--text); }
+.sheet .ghost .icon path { fill: var(--steel); }
+/* the nav logo's amber ring spins while the unpinned beat is showing */
+.brand-link.alert .m-risk { animation: dashspin 1.2s linear infinite; }
+
+.footer-text { display: flex; align-items: center; gap: 10px; }
+.footer-mark { width: 18px; height: 18px; color: var(--text-3); }
