@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="website/assets/images/logo.svg" alt="tfwatch" width="400">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="website/assets/images/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="website/assets/images/logo.svg">
+    <img src="website/assets/images/logo.svg" alt="tfwatch" width="360">
+  </picture>
 </p>
 
 <p align="center">
